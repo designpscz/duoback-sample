@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><title>공식 제품 비교</title>
+<style>body{font:14px sans-serif;margin:16px}main{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}article{border:1px solid #ddd}img{width:100%;height:245px;object-fit:contain}h3{margin:8px}a{color:#167e74}</style>
+<main></main><script src="../assets/products.js"></script><script>document.querySelector('main').innerHTML=PRODUCTS.map(p=>`<article><h3><a href="${DB_URL+p.pno}">${p.code}</a></h3><img referrerpolicy="no-referrer" src="${DB_IMG+p.img}"></article>`).join('')</script>
