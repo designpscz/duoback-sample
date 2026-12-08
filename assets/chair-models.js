@@ -124,12 +124,14 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
       const seat = cushion(sw, 0.072, sd, m.seat); seat.position.set(0, sh - 0.031, 0.008); g.add(seat);
     }
     anchor(g, A, 'seat', V(0.1, sh + 0.006, 0.1), V(0,1,0.4));
+    anchor(g, A, 'seatfront', V(-0.12, sh - 0.03, sd / 2 + 0.008), V(-0.2,0,1));
     const bt = s.back, by = sh + (s.backOffset || 0.015), bz = -sd / 2 + 0.025;
     const back = new THREE.Group(); back.position.set(0, by, bz); back.rotation.x = -(s.recline || 0.105); g.add(back);
     let H;
     if (bt.type === 'dual') {
       H = bt.ph + 0.045; dualBack(back, bt, m);
       anchor(back, A, 'dualback', V(0.13, bt.ph * 0.66, 0.065), V(0.3,0,1));
+      anchor(back, A, 'cover', V(-0.13, bt.ph * 0.36, 0.065), V(-0.3,0,1));
     } else if (bt.type === 'ergo') {
       // D300 has two independent lower mesh wings beneath the upper back.
       H = 0.635;
@@ -199,6 +201,9 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     for(const k of [-1,1])g.add(tube([V(k*0.19,0.035,0.17),V(k*0.2,0.035,-0.17),V(k*0.2,0.1,-0.21),V(k*0.18,0.28,-0.235)],0.014,m.frame));
     const hinge=cyl(0.026,0.026,0.05,m.frame);hinge.rotation.z=Math.PI/2;hinge.position.set(0.2,0.1,-0.18);g.add(hinge);
     anchor(back,A,'back',V(0.13,0.24,0.06),V(0.2,0.1,1));anchor(g,A,'hinge',V(0.22,0.1,-0.18),V(1,0.3,0));anchor(g,A,'seat',V(-0.1,0.1,0.15),V(0,1,0.3));
+    // 좌우 등판(서포터), 등판 각도, 철제 프레임, 앞쪽 손잡이 구멍
+    anchor(back,A,'support',V(-0.13,0.12,0.06),V(-0.3,0,1));anchor(back,A,'angle',V(0,0.36,0.03),V(0,1,0.25));
+    anchor(g,A,'frame',V(0.195,0.035,0.12),V(1,0.4,0.4));anchor(g,A,'handle',V(0,0.03,0.28),V(0,0.3,1));
     return {group:g,A};
   }
   return {buildChair};

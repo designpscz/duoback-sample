@@ -35,7 +35,7 @@
   <!-- ============ LEFT : 제품 찾기 ============ -->
   <aside class="finder panel" aria-label="제품 찾기">
     <p class="eyebrow">Explore Duoback</p>
-    <h2>듀오백 제품 찾기 <span class="count" id="totalCount"></span></h2>
+    <h2>듀오백 제품 찾기</h2>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="모델명 · 기능 검색" autocomplete="off">
@@ -286,9 +286,9 @@ function buildDesk(s, c) {
   if (s.type === 'cabinet') {
     // GLB를 못 불러왔을 때만 쓰는 단순 상자 모델
     const body = box(W, H, D, m.frame, 0.006); body.position.y = H / 2; g.add(body);
-    anchor(g, A, 'door', V(W * 0.2, H * 0.35, D / 2), V(0, 0, 1));
-    anchor(g, A, 'shelf', V(0, H * 0.8, D / 2), V(0, 0.6, 1));
-    anchor(g, A, 'foot', V(-W / 2 + 0.03, 0.01, D / 2), V(-0.3, 0.3, 1));
+    anchor(g, A, 'door', V(-W * 0.25, H * 0.35, D / 2), V(0, 0, 1));
+    anchor(g, A, 'frame', V(W / 2 - 0.02, H * 0.85, D / 2), V(0.7, 0, 1));
+    anchor(g, A, 'handle', V(0.03, H * 0.55, D / 2), V(0, 0, 1));
     return { group: g, A };
   }
 
@@ -349,6 +349,11 @@ function buildDesk(s, c) {
     for (const sx of [-1, 1]) { const a = box(0.018, 0.04, D - 0.07, m.frame, 0.004); a.position.set(sx * ix, lh - 0.02, 0); g.add(a); }
     anchor(g, A, 'leg', V(ix + 0.016, lh * 0.5, iz), V(1, 0, 0.8));
     anchor(g, A, 'foot', V(-ix, 0.02, iz + 0.018), V(-0.2, 0.4, 1));
+    // 상판 모서리 · 앞 엣지 · 상판 오른쪽 뒤 · 옆 프레임
+    anchor(g, A, 'corner', V(W / 2 - 0.012, H, D / 2 - 0.012), V(0.6, 0.6, 1));
+    anchor(g, A, 'edge', V(W * 0.12, H - T / 2, D / 2), V(0, 0, 1));
+    anchor(g, A, 'top2', V(W * 0.28, H + 0.002, -D * 0.22), V(0, 1, 0.2));
+    anchor(g, A, 'frame', V(-ix, lh * 0.88, iz + 0.016), V(0, 0, 1));
     if (s.tray) {
       const tr = box(W * 0.55, 0.012, 0.12, m.frame, 0.004); tr.position.set(0, lh - 0.12, -iz + 0.07); g.add(tr);
       const lipb = box(W * 0.55, 0.06, 0.008, m.frame, 0.003); lipb.position.set(0, lh - 0.093, -iz + 0.13); g.add(lipb);
@@ -429,6 +434,8 @@ function buildGLB(s, c) {
     for (const [prefix, col] of Object.entries(s.glbTint || {})) if (n.startsWith(prefix)) o.material.color.set(col);
     // c.recolor: 재질 이름별로 색만 바꾼다 (예: 블랙 바디)
     if (c.recolor?.[n]) o.material.color.set(c.recolor[n]);
+    // c.replace: 재질 이름별로 텍스처 없는 단색 재질로 바꾼다 (예: 원목 상판 → 화이트 상판)
+    if (c.replace?.[n]) o.material = std(c.replace[n], 0.6);
     // c.faces: 지정한 재질의 앞·뒷면만 다른 색으로 (예: 화이트 도어 + 원목 마구리).
     // grain: true 면 원래 나뭇결 텍스처를 살리고 색만 곱한다 (예: 블랙 나뭇결 도어).
     if (c.faces?.mats.includes(n)) {
@@ -574,7 +581,7 @@ function buildDims(b, p) {
   const cm = cmText;
   const lab =(txt, pos) => { const el = document.createElement('div'); el.className = 'dim-label'; el.textContent = txt; const ob = new CSS2DObject(el); ob.position.copy(pos); g.add(ob); dimObjs.push(ob); };
   // 도면 치수(p.dims, mm)가 있으면 그 값을, 없으면 모델 크기를 쓴다.
-  const d = p.dims, dw = d ? d.W / 10 : cm(max.x - min.x), dd = d ? d.D / 10 : cm(max.z - min.z), dh = d ? d.H / 10 : cm(max.y);
+  const d = p.dims, dw = d ? mmCm(d.W) : cm(max.x - min.x), dd = d ? mmCm(d.D) : cm(max.z - min.z), dh = d ? mmCm(d.H) : cm(max.y);
   lab(`가로 ${dw} cm`, V((min.x + max.x) / 2, y0, zf + 0.07));
   lab(`깊이 ${dd} cm`, V(xr + 0.08, y0, (min.z + max.z) / 2));
   lab(`높이 ${dh} cm`, V(xl - 0.02, max.y / 2, zb));
@@ -668,10 +675,7 @@ function loop(now) {
 const FILTERS = [
   { key: 'all', label: '전체', fn: () => true },
   { key: 'chair', label: '의자', fn: (p) => p.cat === 'chair' },
-  { key: 'desk', label: '책상', fn: (p) => p.cat === 'desk' },
-  { key: 'mesh', label: '메쉬의자', fn: (p) => p.sub === '메쉬의자' },
-  { key: 'dual', label: '듀얼백', fn: (p) => p.sub === '듀얼백' },
-  { key: 'motion', label: '모션데스크', fn: (p) => p.sub === '모션데스크' }
+  { key: 'desk', label: '책상/책장', fn: (p) => p.cat === 'desk' }
 ];
 const visible = () => {
   const f = FILTERS.find((x) => x.key === state.filter).fn, q = state.q.trim().toLowerCase();
@@ -697,10 +701,12 @@ function renderList() {
 }
 // m → cm, 정수로 반올림하지 않고 mm 단위(소수 첫째 자리)까지 보여준다.
 const cmText = (m) => String(+(m * 100).toFixed(1));
+// 도면 mm 값 → cm 글자. 높이 조절 제품은 [최소, 최대] 범위로 적는다.
+const mmCm = (v) => Array.isArray(v) ? v.map((x) => x / 10).join('–') : String(v / 10);
 function updateSize(size) {
   const p = cur(), d = p.dims;
   $('#dSize').textContent = p.id === 'q1' ? '66.5 × 54.2 × 115–121'
-    : d ? `${d.W / 10} × ${d.D / 10} × ${d.H / 10}` : `${cmText(size.x)} × ${cmText(size.z)} × ${cmText(size.y)}`;
+    : d ? `${mmCm(d.W)} × ${mmCm(d.D)} × ${mmCm(d.H)}` : `${cmText(size.x)} × ${cmText(size.z)} × ${cmText(size.y)}`;
   $('#dSizeNote').textContent = p.id === 'q1' ? '제공 도면의 가로 × 본체 깊이 × 높이 · 좌판 폭 48.7cm · 좌면 높이 42–48cm'
     : d ? `가로 × 깊이 × 높이 · ${d.note}` : '가로 × 깊이 × 높이 · 사진 기반 추정';
 }
@@ -723,7 +729,7 @@ function renderDetail() {
     const r = $('#hsimRange'); r.min = Math.round(p.spec.Hmin * 100); r.max = Math.round(p.spec.Hmax * 100);
     r.value = Math.round((state.deskH || p.spec.H) * 100);
     $('#hsimOut').textContent = r.value + ' cm';
-    $('#hsimCap').textContent = `슬라이더로 상판 높이를 바꿔보세요 (샘플 범위 ${r.min}~${r.max} cm)`;
+    $('#hsimCap').textContent = `슬라이더로 상판 높이를 바꿔보세요 (높이 조절 범위 ${r.min}~${r.max} cm)`;
   } else hs.hidden = true;
 
   $('#phBig').innerHTML = `<img src="${imgURL(p)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('이미지를 불러오지 못했습니다'))">`;
@@ -735,8 +741,8 @@ function renderDetail() {
     ['컬렉션', p.collection], ['색상 옵션', p.options.map((o) => o.name).join(', ')],
     ...(p.id === 'q1' ? [['도면 크기', 'W665 × D542 × H1150–1210 mm'], ['좌판', '폭 487 × 깊이 485 mm · 좌면 높이 420–480 mm'], ['팔걸이', '고정형 일체형 · 좌면에서 200 mm']] : []),
     ...(p.spec.kind === 'desk' ? [['상판', H]] : []),
-    ['주요 특징', p.feats.join('<br>')], ['상품번호', `<a class="link" style="margin:0" href="${window.DB_URL + p.pno}" target="_blank" rel="noopener">${p.pno} ↗</a>`]
-  ].map(([k, v]) => `<tr><th>${k}</th><td>${k === '주요 특징' || k === '상품번호' ? v : esc(v)}</td></tr>`).join('');
+    ['주요 특징', p.feats.join('<br>')]
+  ].map(([k, v]) => `<tr><th>${k}</th><td>${k === '주요 특징' ? v : esc(v)}</td></tr>`).join('');
 
   $('#pDate').textContent = `${window.PRICE_DATE} 기준`;
   $('#pNow').textContent = won(p.price);
@@ -794,7 +800,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- init ---------- */
-$('#totalCount').textContent = PRODUCTS.length;
 const startId = location.hash.slice(1);
 if (PRODUCTS.some((p) => p.id === startId)) state.id = startId;
 renderChips(); renderList(); renderDetail();

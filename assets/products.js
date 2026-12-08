@@ -1,6 +1,7 @@
 /* 듀오백 3D 스튜디오 — 제안용 샘플 데이터
  * 가격·상품번호·사진: duoback.co.kr 의자/책상 카테고리 (2026-12-08 기준)
- * 3D 형상·치수·포인트 문구: 제품 사진을 참고한 제안용 샘플 (실측 아님)
+ * 포인트·특징 문구, dims 치수: duoback.co.kr 각 상품 상세페이지 소개 내용
+ * 3D 형상: 제품 사진·GLB를 참고한 제안용 샘플 (실측 아님)
  */
 window.DB_IMG = 'https://ecimg.cafe24img.com/pg2137b07932786048/duoback2025/web/product/medium/';
 window.DB_URL = 'https://duoback.co.kr/product/detail.html?product_no=';
@@ -9,20 +10,6 @@ window.PRICE_DATE = '12.08';
 (function () {
   /* ---------- 공통 색상 프리셋 ---------- */
   const BLACK = { frame: '#2a2b2d', back: '#2a2c2f', seat: '#27292c', base: '#2c2d2f', arm: '#2a2b2d', armpad: '#1f2022' };
-
-  /* ---------- 공통 포인트 ---------- */
-  const P = {
-    head: { at: 'headrest', t: '높이·각도 조절 헤드레스트', d: '목과 머리를 받쳐 장시간 착석 시 상체 피로를 줄여줍니다.' },
-    lumbar: { at: 'lumbar', t: '요추 지지 서포트', d: '허리 곡선을 따라 받쳐 바른 자세를 유지하도록 돕습니다.' },
-    arm: { at: 'arm', t: '높이 조절 팔걸이', d: '책상 높이에 맞춰 팔걸이를 올리고 내릴 수 있습니다.' },
-    mech: { at: 'mech', t: '틸팅 · 높이 조절 레버', d: '레버 하나로 좌판 높이와 등판 기울기를 조절합니다.' },
-    caster: { at: 'caster', t: '저소음 우레탄 캐스터', d: '바닥 긁힘과 소음을 줄인 부드러운 바퀴.' },
-    mesh: { at: 'back', t: '통기성 메쉬 등판', d: '열과 습기가 빠져 오래 앉아도 쾌적합니다.' },
-    dual: { at: 'dualback', t: '듀얼 등판 (DUOBACK)', d: '좌우 등판이 척추를 피해 따로 움직이며 등을 감싸 받쳐줍니다.' },
-    top: { at: 'top', t: 'E0 등급 친환경 상판', d: '포름알데히드 방출을 최소화한 친환경 등급 상판.' },
-    leg: { at: 'leg', t: '슬림 스틸 프레임', d: '가늘지만 단단한 스틸 다리로 공간을 가볍게 보여줍니다.' },
-    foot: { at: 'foot', t: '수평 조절 발', d: '바닥이 고르지 않아도 흔들림 없이 맞출 수 있습니다.' }
-  };
 
   const chair = (o) => Object.assign({ kind: 'chair', seatW: 0.5, seatD: 0.48, seatH: 0.47, base: 'star', arms: 't', headrest: null }, o);
 
@@ -33,13 +20,23 @@ window.PRICE_DATE = '12.08';
       name: '듀오백 Q1 메쉬 사무용 컴퓨터 책상 의자',
       tags: ['메쉬', '헤드레스트', '내일출발'],
       orig: 288000, price: 198000, best: 178000, img: '20261117/281d73e9a425c4580f1d94b278dbce63.jpg', pno: 13177,
+      // 구매 옵션: 프레임 색상(화이트/블랙) × 좌판 색상(블랙/블루). 상세페이지 COLOR의 Q1W-블랙·Q1W-블루·Q1-블랙·Q1-블루.
+      // 화이트 프레임은 그레이 메쉬 등판 + 밝은 회색 헤드레스트, 블랙 프레임은 블랙 메쉬 등판.
       options: [
-        { name: '그레이', sw: '#585866', c: { frame: '#e6e5e0', back: '#555564', seat: '#555563', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0' } },
-        { name: '블랙', sw: '#2a2c2f', c: BLACK }
+        { name: '화이트 프레임 · 블랙 좌판', sw: '#585866', c: { frame: '#e6e5e0', back: '#555564', seat: '#555563', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0' } },
+        { name: '화이트 프레임 · 블루 좌판', sw: '#2f6db0', c: { frame: '#e6e5e0', back: '#555564', seat: '#2f6db0', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0' } },
+        { name: '블랙 프레임 · 블랙 좌판', sw: '#2a2c2f', c: { ...BLACK, seat: '#2d2f3a' } },
+        { name: '블랙 프레임 · 블루 좌판', sw: '#3a85c6', c: { ...BLACK, seat: '#3a85c6' } }
       ],
       spec: chair({ family: 'q', seatW: 0.51, seatD: 0.465, seatH: 0.49, back: { type: 'mesh', w: 0.435, h: 0.69, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.226, headH: 0.133, headGap: 0.019 }),
-      points: [P.head, P.mesh, P.lumbar, { at: 'arm', t: '고정형 일체형 팔걸이', d: '좌면에서 200mm 높이의 팔받침과 곡선 지지대가 하나로 이어지는 구조입니다.' }, P.mech, P.caster],
-      feats: ['메쉬 등판 + 쿠션 좌판', '높이 조절 헤드레스트', '요추 지지 서포트', '틸팅 메커니즘']
+      points: [
+        { at: 'headrest', t: '인조가죽 소재의 2D 헤드레스트', d: '체형에 따라 헤드레스트를 원하는 위치로 조정할 수 있습니다. 상/하 최대 50mm, 각도 최대 70도까지 조절됩니다.' },
+        { at: 'back', t: '더블 라셀 메쉬 등판', d: '오래 앉아 있어도 쾌적함을 유지해주는 메쉬 소재의 등판으로, 2겹으로 직조돼 통기성과 내구성을 동시에 만족합니다.' },
+        { at: 'mech', t: '강도 조절로 자연스러운 싱크로나이즈 틸트', d: '강도 조절로 자연스럽게 텐션을 맞출 수 있는 틸트로, 좌판 각도 7도, 등판 각도 최대 18도까지 기울어집니다. (틸트 강도 조절 레버 · 틸트 각도 고정 레버)' },
+        { at: 'arm', t: '안정된 자세유지를 위한 고정형 팔걸이', d: '흔들림 없는 고정된 팔걸이가 오랜 시간 작업에도 편안함을 제공합니다.' },
+        { at: 'caster', t: '2중구조 저소음 우레탄 캐스터', d: '3mm 우레탄 처리한 2중 구조 바퀴로 이동 시 소음이 적고 바닥 긁힘을 내지 않습니다.' }
+      ],
+      feats: ['2D 헤드레스트 (높낮이·각도)', '더블 라셀 메쉬 등판', '싱크로나이즈 틸트', '고정형 팔걸이', '우레탄 캐스터']
     },
     {
       id: 'd2500g', cat: 'chair', sub: '듀얼백', collection: 'DUOBACK CLASSIC', code: 'D2500G-DAS',
@@ -47,110 +44,94 @@ window.PRICE_DATE = '12.08';
       tags: ['듀얼백', '쿠션 헤드레스트', '내일출발'],
       orig: 379800, price: 306000, best: 276000, img: 'shop1_eabe377f6a9531e4369a01e3bdb28d19.jpg', pno: 12768,
       options: [
-        { name: '차콜', sw: '#3a3e45', c: { frame: '#2c2d2f', back: '#3a3e45', seat: '#363a40', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } },
-        { name: '그레이', sw: '#7b8088', c: { frame: '#2c2d2f', back: '#7b8088', seat: '#6f747b', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } }
+        // 공식 색상: 블랙 / 딥블루 (프레임·팔걸이·베이스·인조가죽 헤드레스트는 둘 다 블랙)
+        { name: '블랙', sw: '#2a2a2a', c: { frame: '#2c2d2f', back: '#2f3034', seat: '#2b2c30', head: '#26272a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } },
+        { name: '딥블루', sw: '#2b3d60', c: { frame: '#2c2d2f', back: '#3a4a68', seat: '#364563', head: '#26272a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } }
       ],
       spec: chair({ family: 'classic', seatW: 0.5, seatD: 0.47, backOffset: 0.045, back: { type: 'dual', pw: 0.205, ph: 0.385 }, headrest: 'cushion', headW: 0.255, headH: 0.125, headGap: 0.065 }),
-      points: [P.dual, { at: 'headrest', t: '쿠션 헤드레스트', d: '하나로 이어진 가로형 목받침이 머리를 받쳐줍니다.' }, P.arm, P.mech, P.caster],
-      feats: ['듀오백 시그니처 듀얼 등판', '일체형 쿠션 헤드레스트', '틸팅 메커니즘', '높이 조절 팔걸이']
+      points: [
+        { at: 'headrest', t: '자유롭고 유연하게 반응하는 플렉시블 헤드레스트', d: '체형에 따라 상/하 최대 72mm 조절이 가능하며, 기댔을 때 자연스럽게 틸팅되어 머리를 지지합니다.' },
+        { at: 'dualback', t: '듀오백 기술의 결정체 3D 듀오백 서포터', d: '체형에 따라 등받이 위치를 조절할 수 있습니다. 상/하 최대 20mm, 좌/우 최대 80mm까지 조절됩니다.' },
+        { at: 'mech', t: '조작이 필요없는 셀프 텐션 틸트', d: '체중에 비례하여 별도의 조작 없이도 틸팅 강도가 자동으로 조절되며, 틸팅 각도는 3단계로 고정할 수 있습니다.' },
+        { at: 'arm', t: '안정된 자세유지를 위한 팔걸이 높이조절', d: '체형에 맞춰 팔걸이 높낮이를 최대 70mm까지 조절해 손목과 어깨의 부담을 최소화합니다.' },
+        { at: 'seatfront', t: '체형에 따라 맞춤 좌판 앞, 뒤 깊이 조절', d: '좌판을 앞뒤로 움직여 체형에 맞게 깊이를 설정합니다. 좌판 깊이는 최대 60mm 조절됩니다.' },
+        { at: 'seat', t: '보다 크고 두툼한 고탄성 스폰지 좌판', d: '75mm 두께의 크고 두툼한 스펀지 좌판이 허벅지 끝까지 감싸주어 편안한 착석감을 제공합니다.' },
+        { at: 'caster', t: '2중구조 저소음 우레탄 캐스터', d: '3mm 우레탄 처리한 2중 구조 바퀴로 이동 시 소음이 적고 바닥 긁힘을 내지 않습니다.' }
+      ],
+      feats: ['플렉시블 2D 헤드레스트', '3D 듀오백 서포터', '셀프 텐션 틸트', '조절형 팔걸이', '좌판 슬라이드', '고탄성 스폰지 좌판', '우레탄 캐스터']
     },
     {
       id: 'd043w', cat: 'chair', sub: '듀얼백', collection: 'DUOBACK STUDY', code: 'D-043W PLUS',
       name: '듀오백 D-043W PLUS 플러스 대학생 책상 독서실 의자',
       tags: ['듀얼백', '썰매형 베이스', '학생'],
       orig: 179000, price: 145000, best: 135000, img: 'shop1_bff33bd556a666cb9020ea4c760a8c44.jpg', pno: 13239,
+      // 공식 상세페이지 치수 (mm)
+      dims: { W: 540, D: 538, H: 812, note: '공식 상세페이지 기준' },
       options: [
-        { name: '그레이', sw: '#8a8f96', c: { frame: '#c9ccd0', back: '#8a8f96', seat: '#8a8f96', base: '#d0d3d6' } },
-        { name: '차콜', sw: '#4a4e55', c: { frame: '#c9ccd0', back: '#4a4e55', seat: '#4a4e55', base: '#d0d3d6' } }
+        // 공식 색상: 마린블루 / 카라멜브라운 / 버블그레이 (인조가죽, 화이트 프레임)
+        { name: '마린블루', sw: '#5ab5ca', c: { frame: '#e9eae7', back: '#5ab5ca', seat: '#5ab5ca', base: '#e9eae7' } },
+        { name: '카라멜브라운', sw: '#d6793c', c: { frame: '#e9eae7', back: '#d6793c', seat: '#d6793c', base: '#e9eae7' } },
+        { name: '버블그레이', sw: '#959ea1', c: { frame: '#e9eae7', back: '#959ea1', seat: '#959ea1', base: '#e9eae7' } }
       ],
       spec: chair({ family: 'study', seatW: 0.45, seatD: 0.44, seatH: 0.45, base: 'sled', arms: null, back: { type: 'dual', pw: 0.18, ph: 0.34 } }),
-      points: [P.dual, { at: 'base', t: '썰매형 스틸 베이스', d: '바퀴 없이 바닥에 안정적으로 고정돼 공부 집중에 좋습니다.' }, { at: 'seat', t: '도톰한 쿠션 좌판', d: '오래 앉아도 엉덩이 압력을 고르게 분산합니다.' }],
-      feats: ['듀얼 등판', '썰매형(바퀴 없는) 베이스', '독서실·스터디용', '컴팩트한 크기']
-    },
-    {
-      id: 'd922', cat: 'chair', sub: '좌식의자', collection: 'ONDOL', code: 'D922',
-      name: '온돌 D922 패브릭 폴딩형(접이식) 좌식의자',
-      tags: ['좌식', '폴딩', '패브릭'],
-      orig: 124000, price: 78000, best: 70000, img: 'shop1_6bbbdd5361e4e0dcbca287f34ded72b5.jpg', pno: 13272,
-      options: [
-        { name: '그레이', sw: '#6d7176', c: { seat: '#6d7176', back: '#6d7176', frame: '#e4e3de' } },
-        { name: '베이지', sw: '#cbbfae', c: { seat: '#cbbfae', back: '#cbbfae', frame: '#e4e3de' } }
+      points: [
+        { at: 'seat', t: '두툼해진 쿠션으로 편안함을 더하다', d: '하이팩 좌판에서 쿠션형 좌판으로 디자인을 변경하여 좌판의 편의성과 기능성을 넓혔습니다.' },
+        { at: 'seatfront', t: '간편한 좌판교체로 실용성을 더하다', d: '탈부착이 가능한 좌판으로 손쉽게 청소하고 관리할 수 있습니다.' },
+        { at: 'dualback', t: '인간의 몸을 고려한 3D 듀오백 서포터', d: '두 개의 분리된 등받이가 등과 허리에 밀착되어 작은 움직임까지 놓치지 않고 척추에 가해지는 압력을 줄여주어, 바른 자세를 유지할 수 있도록 도와줍니다.' },
+        { at: 'base', t: '인간공학 디자인 고강도 프레임', d: '강성이 뛰어난 스틸 프레임으로 간결하게 설계된 하부 프레임 구조로, 장시간 사용 시에도 녹이 발생하지 않고 광택이 유지되도록 도장 마감했습니다.' },
+        { at: 'cover', t: '튼튼하고 오염에 강한 인조가죽', d: '오염에 강하고 내구성이 높아 관리가 편리합니다.' }
       ],
-      spec: { kind: 'chair', family: 'ondol', floor: true, back: { type: 'dual' } },
-      points: [{ at: 'back', t: '단계별 등판 각도 조절', d: '바닥 생활 자세에 맞춰 등판 각도를 바꿀 수 있습니다.' }, { at: 'hinge', t: '폴딩(접이식) 구조', d: '사용하지 않을 때 납작하게 접어 보관합니다.' }, { at: 'seat', t: '도톰한 패브릭 쿠션', d: '바닥 냉기를 막아주는 두툼한 좌방석.' }],
-      feats: ['접이식 좌식의자', '등판 각도 조절', '패브릭 커버']
+      feats: ['3D 듀오백 서포터', '두툼한 좌판 쿠션', '탈부착 좌판', '고강도 화이트 프레임', '인조가죽']
     },
 
     /* ===================== 책상 ===================== */
-    {
-      id: 'lm1-1200', cat: 'desk', sub: '모션데스크', collection: 'LIGHT OFFICE', code: 'LM1 1200',
-      name: '듀오백 라이트오피스 1200×600 모션데스크 LM1 (E0상판, 무료시공)',
-      tags: ['모션데스크', 'E0 상판', '무료시공'],
-      orig: 559000, price: 339000, best: 289000, img: '20260813/cf61d5ba3d640415d7859ee88235a7bb.jpg', pno: 20249,
-      options: [
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#efefef' } },
-        { name: '오크 · 블랙', sw: '#8f7a5c', c: { top: '#d3b993', wood: true, frame: '#2a2a2b' } },
-        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#efefef' } }
-      ],
-      spec: { kind: 'desk', type: 'motion', W: 1.2, D: 0.6, H: 0.72, Hmin: 0.62, Hmax: 1.27 },
-      points: [P.top, { at: 'column', t: '전동 승강 컬럼', d: '모터로 부드럽게 오르내려 앉고 서는 자세를 자유롭게 바꿉니다.' }, { at: 'control', t: '높이 메모리 컨트롤러', d: '자주 쓰는 높이를 저장해 버튼 한 번으로 이동합니다.' }, P.foot],
-      feats: ['전동 높이 조절', 'E0 등급 상판', '높이 메모리 컨트롤러', '무료 설치 시공']
-    },
-    {
-      id: 'lm1-1600', cat: 'desk', sub: '모션데스크', collection: 'LIGHT OFFICE', code: 'LM1 1600',
-      name: '듀오백 라이트오피스 1600×600 모션데스크 LM1 (E0상판, 무료시공)',
-      tags: ['모션데스크', '와이드', '무료시공'],
-      orig: 619000, price: 379000, best: 329000, img: '20260813/6bd51a6d1381323863141a532436b339.jpg', pno: 20251,
-      options: [
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#efefef' } },
-        { name: '오크 · 블랙', sw: '#8f7a5c', c: { top: '#d3b993', wood: true, frame: '#2a2a2b' } },
-        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#efefef' } }
-      ],
-      spec: { kind: 'desk', type: 'motion', W: 1.6, D: 0.6, H: 0.72, Hmin: 0.62, Hmax: 1.27 },
-      points: [P.top, { at: 'column', t: '전동 승강 컬럼', d: '모터로 부드럽게 오르내려 앉고 서는 자세를 자유롭게 바꿉니다.' }, { at: 'control', t: '높이 메모리 컨트롤러', d: '자주 쓰는 높이를 저장해 버튼 한 번으로 이동합니다.' }, P.foot],
-      feats: ['1600 와이드 상판', '전동 높이 조절', 'E0 등급 상판', '무료 설치 시공']
-    },
-    {
-      id: 'dc014', cat: 'desk', sub: '컴퓨터책상', collection: 'LIGHT OFFICE', code: 'DC014',
-      name: '듀오백 라이트오피스 1400×700 컴퓨터 피시방 게이밍 책상 DC014',
-      tags: ['컴퓨터책상', '게이밍', '1400'],
-      orig: 239000, price: 189000, best: 169000, img: 'shop1_aed7d84e59b869d64deee82f629b7e76.jpg', pno: 13010,
-      options: [
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#efefef' } },
-        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#efefef' } }
-      ],
-      spec: { kind: 'desk', type: 'fixed', W: 1.4, D: 0.7, H: 0.73, tray: true },
-      points: [P.top, P.leg, { at: 'tray', t: '케이블 정리 트레이', d: '멀티탭과 선을 상판 아래로 깔끔하게 숨깁니다.' }, P.foot],
-      feats: ['1400×700 넓은 상판', '슬림 스틸 프레임', '케이블 정리 트레이']
-    },
     {
       id: 'db114', cat: 'desk', sub: '일자형책상', collection: 'LIGHT OFFICE', code: 'DB114',
       name: '듀오백 라이트오피스 1400x600 독서실 학생 공부 집중력 대학생 스터디카페 일자형 책상 DB114',
       tags: ['일자형', '학생', '1400×600'],
       // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다. 최대혜택가 = 2만원 쿠폰 적용가.
       orig: 194000, price: 154000, best: 134000, img: '../big/shop1_32db00910a7ba7e65237ce120f113193.jpg', pno: 13014,
+      // 공식 상세페이지 치수 (mm)
+      dims: { W: 1400, D: 600, H: 720, note: '공식 상세페이지 기준' },
+      // 구매 옵션(상판/다리 색상): 화이트/화이트, 라이트우드/화이트.
+      // 화이트 상판은 GLB 상판 윗면 재질만 흰색으로 바꾸고, 옆면 마감은 그대로 둔다.
       options: [
-        { name: '화이트 · 화이트라이트우드', sw: '#e6d3b3', c: {} }
+        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { replace: { '상판 원목': '#f2f2f0' } } },
+        { name: '라이트우드 · 화이트', sw: '#e6d3b3', c: {} }
       ],
       // 3D: DESK-1400 GLB (단위 ×0.1 = m, 약 140×60×72 cm). 로드 실패 시 W·D·H로 코드 모델을 그린다.
       spec: { kind: 'desk', type: 'fixed', W: 1.4, D: 0.6, H: 0.72,
         glb: 'DESK_1400_GLB', glbScript: 'assets/desk-1400-glb.js', glbScale: 0.1,
         glbAnchors: {
+          corner: ['상판_1', [0.99, 1, 0.97], [0.6, 0.6, 1]],
           top: ['상판_1', [0.3, 1, 0.6], [0, 1, 0.35]],
+          edge: ['상판_1', [0.62, 0.5, 1], [0, 0, 1]],
+          top2: ['상판_1', [0.78, 1, 0.22], [0, 1, 0.2]],
+          frame: ['다리_1', [0.5, 0.88, 1], [0, 0, 1]],
           leg: ['다리_3', [1, 0.5, 1], [1, 0, 0.8]],
           foot: ['다리_받침_1', [0.5, 0.5, 1], [-0.2, 0.4, 1]]
         } },
-      points: [P.top, P.leg, P.foot],
-      feats: ['1400×600 상판', '슬림 스틸 프레임', '스터디카페·독서실']
+      points: [
+        { at: 'corner', t: '독보적인 라운드', d: '라운드 디자인은 부드러운 시각처리로 눈의 피로를 덜어주며, 다칠 위험이 있는 아이가 있더라도 라운드 형태로 안전합니다.' },
+        { at: 'top', t: '오염과 스크래치에 강한 LPM 마감', d: '필기구, 생활오염, 음식물 등 다양한 오염에도 간단한 물청소만으로 깔끔히 닦이며 얼룩이 지지 않습니다.' },
+        { at: 'edge', t: 'E0등급 자재와 ABS 엣지 친환경적 마감', d: '새집증후군의 주범인 포름알데히드 방출량이 현저히 낮은 E0등급의 친환경 자재로 냄새 없이 안심하고 사용할 수 있습니다.' },
+        { at: 'top2', t: '견고한 내구성', d: '상판 두께가 두꺼울수록 내구성이 뛰어나며, 23mm 상판을 2mm 두께의 ABS 엣지로 마감했습니다. 안전하중 45kg까지 권장합니다. (하중 테스트 85kg 완료)' },
+        { at: 'foot', t: '편리한 수평 조절 글라이더', d: '바닥면이 고르지 않을 때 수평 조절 글라이더로 간편하게 높이를 조절해(최대 1.5cm) 수평을 맞춰주면 흔들리지 않습니다.' },
+        { at: 'frame', t: '안정감있는 내구도', d: 'Y자 프레임으로 모니터암 사용이 가능하며, 상판의 휘어짐과 흔들림을 보완하고 내구성이 좋아 장기간 사용할 수 있습니다.' },
+        { at: 'leg', t: '튼튼한 철제다리', d: '기존 다리보다 두께를 더 두껍게(두께 2mm, 지름 Ø34) 변경하여 흔들림을 최소화했습니다.' }
+      ],
+      feats: ['라운드 디자인', 'LPM 마감 · E0 등급 자재', '23mm 상판 (안전하중 45kg)', '수평 조절 글라이더', 'Y자 프레임 (모니터암 가능)']
     },
     {
       id: 'ls1', cat: 'desk', sub: '사이드테이블', collection: 'LIGHT OFFICE', code: 'LS1',
       name: '듀오백 라이트오피스 와이드 사이드테이블 LS1 높이조절 90도 각도조절',
       tags: ['사이드테이블', '각도조절', '내일출발'],
       orig: 139000, price: 99000, best: 94000, img: '20260724/5535bae264eeb909d389f1a4045f3678.jpg', pno: 20218,
+      // 공식 상세페이지 치수 (mm)
+      dims: { W: 700, D: 400, H: [670, 1070], note: '공식 상세페이지 기준 (높이 조절)' },
+      // 구매 옵션 색상: 화이트 한 가지.
       options: [
-        { name: '화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#ededed' } },
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#ededed' } }
+        { name: '화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#ededed' } }
       ],
       // 3D: SIDE-TABLE-700 GLB (단위 ×0.1 = m). 로드 실패 시 아래 W·D·H로 코드 모델을 그린다.
       spec: { kind: 'desk', type: 'side', W: 0.8, D: 0.4, H: 0.74, tilt: 0.32,
@@ -158,11 +139,21 @@ window.PRICE_DATE = '12.08';
         // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
         glbAnchors: {
           top: ['왼쪽_기울임_판', [0.5, 0.5, 0.5], [0, 0.55, 0.84]],
+          edge: ['오른쪽_고정_판', [0.92, 1, 0.94], [0.5, 0.6, 1]],
+          blocker: ['책_받침대', [0.3, 1, 0.5], [0, 0.6, 1]],
           column: ['기둥_아래', [1, 0.75, 0.5], [1, 0, 0.6]],
-          foot: ['왼쪽_발', [0.5, 1, 0.95], [-0.3, 1, 1]]
+          base: ['오른쪽_발', [0.5, 1, 0.35], [0.4, 1, 0.3]],
+          caster: ['왼쪽_발_끝_캡', [0.5, 0.5, 0.5], [-0.3, 0.4, 1]]
         } },
-      points: [{ at: 'top', t: '분할형 각도 조절 상판', d: '큰 상판만 기울이고 작은 보조 상판은 수평으로 사용합니다.' }, { at: 'column', t: '높이 조절 지지대', d: '지지대 위쪽의 조절 레버로 상판 높이를 맞춥니다.' }, { at: 'foot', t: '낮은 고정형 다리', d: '길고 납작한 두 다리가 바닥에서 상판을 지지합니다.' }],
-      feats: ['분할 상판', '상판 각도·높이 조절', '소파·침대 사이드용', '고정형 다리']
+      points: [
+        { at: 'top', t: '각도 조절 더블 서페이스 상판', d: '상판이 독립된 두 부분으로 나뉩니다. 왼쪽 플립업 패널은 하단 레버를 올린 채 원하는 각도(0~90°)로 맞춘 뒤 놓으면 고정되고, 오른쪽 고정 패널은 항상 수평으로 유지돼 음료·리모컨·스마트폰 등을 올려둘 수 있습니다.' },
+        { at: 'edge', t: '방수처리 마감 & 안전한 라운드 모서리', d: '물이나 음료가 묻어도 쉽게 닦아낼 수 있도록 방수 코팅으로 마감했고, 상판 모서리는 날카롭지 않게 라운드형으로 마감해 오가다 부딪혀도 다칠 위험이 적습니다.' },
+        { at: 'blocker', t: '필요할 때 올려쓰는 블로커', d: '필요할 때만 블로커를 올려 쓰면 각도를 올린 상태에서도 물건이 흘러내리지 않아 태블릿·책·노트북을 안정적으로 고정할 수 있습니다. 가볍지만 튼튼한 알루미늄 소재입니다.' },
+        { at: 'column', t: '앉아서도, 서서도 딱 맞는 높이로', d: '가스 스프링 방식으로 힘들이지 않고 손쉽게 높이를 조절합니다. 레버를 올리면 높아지고, 레버를 올린 채 상판을 누르면 낮아집니다. (최소 69cm ~ 최대 105cm)' },
+        { at: 'base', t: '견고함과 수납력을 모두 갖춘 베이스', d: '스틸 프레임에 I-Beam 구조를 적용해 높이를 최대로 올려도 흔들림이 없고, 플랫한 베이스는 가구 아래로 쏙 들어가 공간을 효율적으로 쓸 수 있습니다. (최대 하중 8kg)' },
+        { at: 'caster', t: '안전하고 깔끔한 히든 캐스터', d: '바퀴가 외부로 노출되지 않는 히든 캐스터로 깔끔하고, 반려동물과 함께 생활하는 공간에서도 안심하고 사용할 수 있습니다.' }
+      ],
+      feats: ['각도 조절 더블 서페이스 상판', '방수 마감 · 라운드 모서리', '알루미늄 블로커', '가스 스프링 높이조절', 'I-Beam 스틸 베이스', '히든 캐스터']
     },
     {
       id: 'cf083b2d2', cat: 'desk', sub: '수납책장', label: 'CABINET', collection: 'LIGHT OFFICE', code: 'CF083B2D2',
@@ -170,16 +161,11 @@ window.PRICE_DATE = '12.08';
       tags: ['수납책장', '2도어', '무료시공'],
       // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다.
       orig: 276000, price: 229000, best: null, img: '../big/20260401/698a5623cf08ed3099e51ac1c84100c2.jpg', pno: 13005,
-      // 색상 3가지: 라이트우드 도어 / 화이트 도어 (상품 페이지 옵션) + 블랙 (제품 소개 이미지).
-      // 화이트 도어는 앞·뒷면만 흰색, 옆 마구리는 원목. 블랙은 바디·프레임 블랙 + 나뭇결 있는 블랙 도어, 원목 마구리.
+      // 구매 옵션: 책장 색상 화이트 한 가지 × 도어 색상 화이트 / 라이트우드.
+      // 화이트 도어는 앞·뒷면만 흰색, 옆 마구리는 원목.
       options: [
-        { name: '라이트우드 도어', sw: '#e6d3b3', c: {} },
         { name: '화이트 도어', sw: '#f3f3f1', c: { faces: { mats: ['Natural maple | left veneer', 'Natural maple | right veneer'], color: '#f3f3f1', axis: 'z' } } },
-        { name: '블랙', sw: '#2b2d31', c: {
-          // 블랙은 마구리·윗판 앞 테두리가 사진상 더 짙은 갈색이라 원목 톤을 낮춘다.
-          recolor: { 'Warm white satin laminate': '#2a2b2e', 'Warm white powder-coated steel': '#26272a',
-            'Natural maple | left veneer': '#c98d58', 'Natural maple | right veneer': '#c98d58', 'Natural maple | shelf front edging': '#c98d58' },
-          faces: { mats: ['Natural maple | left veneer', 'Natural maple | right veneer'], color: '#3a3d45', axis: 'z', grain: true } } }
+        { name: '라이트우드 도어', sw: '#e6d3b3', c: {} }
       ],
       // 제품 도면 치수 (mm): 800 × 300 × 1058
       dims: { W: 800, D: 300, H: 1058, note: '제품 도면 기준' },
@@ -189,16 +175,17 @@ window.PRICE_DATE = '12.08';
         // 원본 메이플 텍스처가 사진보다 회색빛이라 따뜻한 톤을 곱한다 (사진 도어 평균 #e5d4b5 기준).
         glbTint: { 'Natural maple': '#ffdfa3' },
         glbAnchors: {
-          door: ['Right_flush_maple_slab', [0.35, 0.55, 1], [0, 0, 1]],
-          shelf: ['Shelf_deck_|_upper_surface_of_base_unit', [0.3, 1, 0.9], [0, 0.6, 1]],
-          foot: ['Front_left_leveling_glide', [0.5, 0.5, 1], [-0.3, 0.3, 1]]
+          door: ['Left_flush_maple_slab', [0.45, 0.5, 1], [0, 0, 1]],
+          frame: ['Right_front_upright', [0.5, 0.55, 1], [0.7, 0, 1]],
+          handle: ['Right_flush_maple_slab', [0.06, 0.8, 1], [0, 0, 1]]
         } },
+      // 포인트 문구: duoback.co.kr 상품 상세(product_no=13005) 소개 내용
       points: [
-        { at: 'door', t: '2도어 수납장', d: '메이플 도어 안쪽에 선반이 있어 물건을 가려서 수납합니다.' },
-        { at: 'shelf', t: '오픈 선반', d: '도어 위 열린 칸에 자주 보는 책과 소품을 올려 둡니다.' },
-        P.foot
+        { at: 'door', t: '프라이빗 도어수납장', d: '도어를 통해 수납된 물건을 프라이빗하게 보관할 수 있고, 수납된 물건이 보이지 않아 깔끔한 분위기를 유지합니다.' },
+        { at: 'frame', t: '개방형 프레임장', d: '4면이 오픈된 개방형 프레임장으로 다양한 공간과 쓰임새에 맞게 제품을 올려두고 나만의 공간을 연출할 수 있습니다.' },
+        { at: 'handle', t: '핸들리스 디자인 도어', d: '손잡이가 없는 핸들리스 디자인으로 외관이 깔끔하고 동선에 방해가 되지 않아 사용이 편리합니다.' }
       ],
-      feats: ['3단 2도어 수납장', '메이플 도어 · 화이트 바디', '거실·서재 수납', '무료시공']
+      feats: ['프라이빗 도어수납장', '4면 개방형 프레임장', '핸들리스 디자인 도어', 'LPM 마감 · E0 등급 자재', '선반 안전하중 20kg', '무료시공']
     }
   ];
   // Both the product studio and photo review use this same fitted Q1 spec.
