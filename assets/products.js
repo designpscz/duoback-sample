@@ -42,19 +42,6 @@ window.PRICE_DATE = '12.08';
       feats: ['메쉬 등판 + 쿠션 좌판', '높이 조절 헤드레스트', '요추 지지 서포트', '틸팅 메커니즘']
     },
     {
-      id: 'brp200mn', cat: 'chair', sub: '메쉬의자', collection: 'BRAVO PREMIUM', code: 'BRP-200MN',
-      name: '듀오백 브라보 프리미엄 올 메쉬 BRP-200MN 컴퓨터 책상 공부 의자',
-      tags: ['올메쉬', '프리미엄', '내일출발'],
-      orig: 619000, price: 504000, best: 444000, img: '20261117/41b7d281d03cde83493a1a13f1086bcd.jpg', pno: 13631,
-      options: [
-        { name: '라이트 그레이', sw: '#c8cbce', c: { frame: '#c6cac7', back: '#b9bdbb', seat: '#b4b8b5', base: '#c6cac7', arm: '#c6cac7', armpad: '#b4b8b5' } },
-        { name: '블랙', sw: '#2a2c2f', c: BLACK }
-      ],
-      spec: chair({ family: 'bravo', seatType: 'mesh', seatW: 0.51, seatD: 0.49, back: { type: 'mesh', w: 0.47, h: 0.54, bend: 0.035, lumbar: true }, headrest: 'mesh', headW: 0.255, headH: 0.17, headGap: 0.035 }),
-      points: [P.head, P.mesh, P.lumbar, P.arm, P.mech, P.caster],
-      feats: ['등판·헤드 올 메쉬', '프리미엄 등판 프레임', '요추 지지 서포트', '높이 조절 팔걸이']
-    },
-    {
       id: 'q1airo', cat: 'chair', sub: '메쉬의자', collection: 'Q SERIES', code: 'Q1 AIRO',
       name: '듀오백 Q1 Airo 메쉬 사무용 컴퓨터 책상 의자',
       tags: ['메쉬', '헤드레스트', '화이트 프레임'],
