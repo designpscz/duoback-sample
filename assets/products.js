@@ -68,19 +68,6 @@ window.PRICE_DATE = '12.08';
       feats: ['듀얼 등판', '썰매형(바퀴 없는) 베이스', '독서실·스터디용', '컴팩트한 크기']
     },
     {
-      id: 'd300', cat: 'chair', sub: '메쉬의자', collection: 'ERGOBACK', code: 'D300',
-      name: '듀오백 에르고백 D300 사무용 풀메쉬 프리미엄 하이엔드 의자',
-      tags: ['하이엔드', '풀메쉬', '무료시공'],
-      orig: 1490000, price: 980000, best: 882000, img: '20261116/aca5318ff6c8aeb413ed4e7029d59701.jpg', pno: 11486,
-      options: [
-        { name: '블랙', sw: '#232426', c: { frame: '#1e1f21', back: '#2a2b2e', seat: '#2a2b2d', base: '#b9bcc0', arm: '#1e1f21', armpad: '#1a1b1c', lumbar: '#1e1f21' } },
-        { name: '화이트', sw: '#e4e5e6', c: { frame: '#ececec', back: '#cfd1d3', seat: '#d6d8da', base: '#d9dbdd', arm: '#ececec', armpad: '#d8dadc', lumbar: '#ececec' } }
-      ],
-      spec: chair({ family: 'ergo', seatType: 'mesh', seatW: 0.51, seatD: 0.49, metalBase: true, back: { type: 'ergo' }, headrest: null }),
-      points: [P.mesh, { at: 'lumbar', t: '좌우 독립 메쉬 요추 지지부', d: '상부 등판 아래 좌우로 나뉜 메쉬 패널이 허리를 받칩니다.' }, { at: 'arm', t: '조절형 팔걸이', d: '좌판 양옆의 독립 팔걸이로 팔을 지지합니다.' }, { at: 'base', t: '알루미늄 베이스', d: '금속 5발 베이스로 하부를 지지합니다.' }],
-      feats: ['풀메쉬 하이엔드', '독립 요추 서포트', '알루미늄 베이스', '무료 설치 시공']
-    },
-    {
       id: 'tone', cat: 'chair', sub: '메쉬의자', collection: 'T SERIES', code: 'T-ONE',
       name: '듀오백 T-ONE 메쉬 몰입형 집중력 학생 공부 의자',
       tags: ['학생', '메쉬', '내일출발'],
