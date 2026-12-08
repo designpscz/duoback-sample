@@ -42,16 +42,6 @@ window.PRICE_DATE = '12.08';
       feats: ['메쉬 등판 + 쿠션 좌판', '높이 조절 헤드레스트', '요추 지지 서포트', '틸팅 메커니즘']
     },
     {
-      id: 'bre200c', cat: 'chair', sub: '메쉬의자', collection: 'BRAVO EDGE', code: 'BRE-200C',
-      name: '듀오백 브라보 엣지 BRE-200C 메쉬 컴퓨터 책상 의자 일반베이스',
-      tags: ['메쉬', '헤드레스트', '블랙'],
-      orig: 459000, price: 359000, best: 289000, img: '20261117/ca650c24cd7001b451f1e75d1afa0c2a.jpg', pno: 20222,
-      options: [{ name: '블랙', sw: '#1f2022', c: { frame: '#232425', back: '#1f2022', seat: '#2a2b2d', base: '#262728', arm: '#2a2b2d', armpad: '#1b1c1d' } }],
-      spec: chair({ family: 'bravo', back: { type: 'mesh', w: 0.47, h: 0.54, bend: 0.035, lumbar: true }, headrest: 'cushion', headW: 0.235, headH: 0.135 }),
-      points: [P.head, P.mesh, P.lumbar, P.arm, P.caster],
-      feats: ['블랙 메쉬 등판', '쿠션 헤드레스트', '쿠션 좌판', '일반 베이스']
-    },
-    {
       id: 'd2500g', cat: 'chair', sub: '듀얼백', collection: 'DUOBACK CLASSIC', code: 'D2500G-DAS',
       name: '듀오백 D2500G-DAS 사무용 컴퓨터 책상 의자',
       tags: ['듀얼백', '쿠션 헤드레스트', '내일출발'],
