@@ -42,19 +42,6 @@ window.PRICE_DATE = '12.08';
       feats: ['메쉬 등판 + 쿠션 좌판', '높이 조절 헤드레스트', '요추 지지 서포트', '틸팅 메커니즘']
     },
     {
-      id: 'q1airo', cat: 'chair', sub: '메쉬의자', collection: 'Q SERIES', code: 'Q1 AIRO',
-      name: '듀오백 Q1 Airo 메쉬 사무용 컴퓨터 책상 의자',
-      tags: ['메쉬', '헤드레스트', '화이트 프레임'],
-      orig: 385000, price: 289000, best: 269000, img: '20261117/6464d710b42263a85b12010cf8f4d886.jpg', pno: 13253,
-      options: [
-        { name: '네이비', sw: '#39425c', c: { frame: '#f1f1f1', back: '#39425c', seat: '#c2c6cc', base: '#ececec', arm: '#f1f1f1', armpad: '#e2e3e5', head: '#88858a' } },
-        { name: '차콜', sw: '#45484d', c: { frame: '#f1f1f1', back: '#45484d', seat: '#b9bcc1', base: '#ececec', arm: '#f1f1f1', armpad: '#e2e3e5', head: '#88858a' } }
-      ],
-      spec: chair({ family: 'q', seatType: 'mesh', seatW: 0.49, seatD: 0.46, back: { type: 'mesh', w: 0.44, h: 0.55, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.235, headH: 0.115 }),
-      points: [P.head, P.mesh, P.lumbar, P.arm, P.mech],
-      feats: ['투톤 화이트 프레임', '메쉬 등판', '높이 조절 헤드레스트', '요추 지지 서포트']
-    },
-    {
       id: 'bre200c', cat: 'chair', sub: '메쉬의자', collection: 'BRAVO EDGE', code: 'BRE-200C',
       name: '듀오백 브라보 엣지 BRE-200C 메쉬 컴퓨터 책상 의자 일반베이스',
       tags: ['메쉬', '헤드레스트', '블랙'],
