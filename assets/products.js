@@ -124,30 +124,24 @@ window.PRICE_DATE = '12.08';
       feats: ['1400×700 넓은 상판', '슬림 스틸 프레임', '케이블 정리 트레이']
     },
     {
-      id: 'db014', cat: 'desk', sub: '일자형책상', collection: 'LIGHT OFFICE', code: 'DB014',
-      name: '듀오백 라이트오피스 1400×800 학생 서재 공부 일자형 책상 DB014',
-      tags: ['일자형', '서재', '1400×800'],
-      orig: 229000, price: 179000, best: 159000, img: 'shop1_4640a4d6750480a3536e0bc573fc53f5.jpg', pno: 13017,
+      id: 'db114', cat: 'desk', sub: '일자형책상', collection: 'LIGHT OFFICE', code: 'DB114',
+      name: '듀오백 라이트오피스 1400x600 독서실 학생 공부 집중력 대학생 스터디카페 일자형 책상 DB114',
+      tags: ['일자형', '학생', '1400×600'],
+      // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다. 최대혜택가 = 2만원 쿠폰 적용가.
+      orig: 194000, price: 154000, best: 134000, img: '../big/shop1_32db00910a7ba7e65237ce120f113193.jpg', pno: 13014,
       options: [
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#efefef' } },
-        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#efefef' } }
+        { name: '화이트 · 화이트라이트우드', sw: '#e6d3b3', c: {} }
       ],
-      spec: { kind: 'desk', type: 'fixed', W: 1.4, D: 0.8, H: 0.73 },
+      // 3D: DESK-1400 GLB (단위 ×0.1 = m, 약 140×60×72 cm). 로드 실패 시 W·D·H로 코드 모델을 그린다.
+      spec: { kind: 'desk', type: 'fixed', W: 1.4, D: 0.6, H: 0.72,
+        glb: 'DESK_1400_GLB', glbScript: 'assets/desk-1400-glb.js', glbScale: 0.1,
+        glbAnchors: {
+          top: ['상판_1', [0.3, 1, 0.6], [0, 1, 0.35]],
+          leg: ['다리_3', [1, 0.5, 1], [1, 0, 0.8]],
+          foot: ['다리_받침_1', [0.5, 0.5, 1], [-0.2, 0.4, 1]]
+        } },
       points: [P.top, P.leg, P.foot],
-      feats: ['깊은 800 상판', '슬림 스틸 프레임', '서재·공부용']
-    },
-    {
-      id: 'db112', cat: 'desk', sub: '일자형책상', collection: 'LIGHT OFFICE', code: 'DB112',
-      name: '듀오백 라이트오피스 1200×600 학생 독서실 공부 스터디카페 일자형 책상 DB112',
-      tags: ['일자형', '학생', '1200×600'],
-      orig: 183000, price: 134000, best: 114000, img: '20260708/7a448f52c899f55646e42e089c90b3ca.jpg', pno: 13015,
-      options: [
-        { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#efefef' } },
-        { name: '화이트 · 화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#efefef' } }
-      ],
-      spec: { kind: 'desk', type: 'fixed', W: 1.2, D: 0.6, H: 0.73 },
-      points: [P.top, P.leg, P.foot],
-      feats: ['컴팩트 1200×600', '슬림 스틸 프레임', '스터디카페·독서실']
+      feats: ['1400×600 상판', '슬림 스틸 프레임', '스터디카페·독서실']
     },
     {
       id: 'ls1', cat: 'desk', sub: '사이드테이블', collection: 'LIGHT OFFICE', code: 'LS1',
@@ -158,9 +152,53 @@ window.PRICE_DATE = '12.08';
         { name: '화이트', sw: '#f1f1ef', c: { top: '#f2f2f0', frame: '#ededed' } },
         { name: '오크 · 화이트', sw: '#d9c3a0', c: { top: '#d3b993', wood: true, frame: '#ededed' } }
       ],
-      spec: { kind: 'desk', type: 'side', W: 0.8, D: 0.4, H: 0.74, tilt: 0.32 },
-      points: [{ at: 'top', t: '분할형 각도 조절 상판', d: '큰 상판만 기울이고 작은 보조 상판은 수평으로 사용합니다.' }, { at: 'column', t: '높이 조절 지지대', d: '양쪽 지지대와 조절 손잡이로 상판 높이를 맞춥니다.' }, { at: 'foot', t: '낮은 고정형 다리', d: '길고 납작한 두 다리가 바닥에서 상판을 지지합니다.' }],
+      // 3D: SIDE-TABLE-700 GLB (단위 ×0.1 = m). 로드 실패 시 아래 W·D·H로 코드 모델을 그린다.
+      spec: { kind: 'desk', type: 'side', W: 0.8, D: 0.4, H: 0.74, tilt: 0.32,
+        glb: 'SIDE_TABLE_700_GLB', glbScript: 'assets/side-table-700-glb.js', glbScale: 0.1,
+        // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
+        glbAnchors: {
+          top: ['왼쪽_기울임_판', [0.5, 0.5, 0.5], [0, 0.55, 0.84]],
+          column: ['기둥_아래', [1, 0.75, 0.5], [1, 0, 0.6]],
+          foot: ['왼쪽_발', [0.5, 1, 0.95], [-0.3, 1, 1]]
+        } },
+      points: [{ at: 'top', t: '분할형 각도 조절 상판', d: '큰 상판만 기울이고 작은 보조 상판은 수평으로 사용합니다.' }, { at: 'column', t: '높이 조절 지지대', d: '지지대 위쪽의 조절 레버로 상판 높이를 맞춥니다.' }, { at: 'foot', t: '낮은 고정형 다리', d: '길고 납작한 두 다리가 바닥에서 상판을 지지합니다.' }],
       feats: ['분할 상판', '상판 각도·높이 조절', '소파·침대 사이드용', '고정형 다리']
+    },
+    {
+      id: 'cf083b2d2', cat: 'desk', sub: '수납책장', label: 'CABINET', collection: 'LIGHT OFFICE', code: 'CF083B2D2',
+      name: '듀오백 라이트오피스 CF083B2D2 3단 2도어 거실 서재 수납장 책장 B',
+      tags: ['수납책장', '2도어', '무료시공'],
+      // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다.
+      orig: 276000, price: 229000, best: null, img: '../big/20260401/698a5623cf08ed3099e51ac1c84100c2.jpg', pno: 13005,
+      // 색상 3가지: 라이트우드 도어 / 화이트 도어 (상품 페이지 옵션) + 블랙 (제품 소개 이미지).
+      // 화이트 도어는 앞·뒷면만 흰색, 옆 마구리는 원목. 블랙은 바디·프레임 블랙 + 나뭇결 있는 블랙 도어, 원목 마구리.
+      options: [
+        { name: '라이트우드 도어', sw: '#e6d3b3', c: {} },
+        { name: '화이트 도어', sw: '#f3f3f1', c: { faces: { mats: ['Natural maple | left veneer', 'Natural maple | right veneer'], color: '#f3f3f1', axis: 'z' } } },
+        { name: '블랙', sw: '#2b2d31', c: {
+          // 블랙은 마구리·윗판 앞 테두리가 사진상 더 짙은 갈색이라 원목 톤을 낮춘다.
+          recolor: { 'Warm white satin laminate': '#2a2b2e', 'Warm white powder-coated steel': '#26272a',
+            'Natural maple | left veneer': '#c98d58', 'Natural maple | right veneer': '#c98d58', 'Natural maple | shelf front edging': '#c98d58' },
+          faces: { mats: ['Natural maple | left veneer', 'Natural maple | right veneer'], color: '#3a3d45', axis: 'z', grain: true } } }
+      ],
+      // 제품 도면 치수 (mm): 800 × 300 × 1058
+      dims: { W: 800, D: 300, H: 1058, note: '제품 도면 기준' },
+      // 3D: MAPLE-CABINET GLB (단위 ×0.1 = m, 약 80×30×106 cm). 로드 실패 시 W·D·H 상자로 대체.
+      spec: { kind: 'desk', type: 'cabinet', W: 0.8, D: 0.3, H: 1.06,
+        glb: 'MAPLE_CABINET_GLB', glbScript: 'assets/maple-cabinet-glb.js', glbScale: 0.1,
+        // 원본 메이플 텍스처가 사진보다 회색빛이라 따뜻한 톤을 곱한다 (사진 도어 평균 #e5d4b5 기준).
+        glbTint: { 'Natural maple': '#ffdfa3' },
+        glbAnchors: {
+          door: ['Right_flush_maple_slab', [0.35, 0.55, 1], [0, 0, 1]],
+          shelf: ['Shelf_deck_|_upper_surface_of_base_unit', [0.3, 1, 0.9], [0, 0.6, 1]],
+          foot: ['Front_left_leveling_glide', [0.5, 0.5, 1], [-0.3, 0.3, 1]]
+        } },
+      points: [
+        { at: 'door', t: '2도어 수납장', d: '메이플 도어 안쪽에 선반이 있어 물건을 가려서 수납합니다.' },
+        { at: 'shelf', t: '오픈 선반', d: '도어 위 열린 칸에 자주 보는 책과 소품을 올려 둡니다.' },
+        P.foot
+      ],
+      feats: ['3단 2도어 수납장', '메이플 도어 · 화이트 바디', '거실·서재 수납', '무료시공']
     }
   ];
   // Both the product studio and photo review use this same fitted Q1 spec.

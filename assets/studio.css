@@ -65,7 +65,7 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 
 /* ---------- viewer (center) — 360° VIEW ---------- */
 .viewer{display:flex;flex-direction:column;min-width:0;min-height:0}
-.vhead{flex:none;padding:22px 24px 0;position:relative;z-index:5}
+.vhead{flex:none;padding:24px 24px 0;position:relative;z-index:5}
 .vhead h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 .vhead .lead{font-size:16px;margin-top:10px;color:var(--ink)}
 .vhead .sub{font-size:15px;color:#6d7176;margin-top:4px}
@@ -75,15 +75,10 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .canvas-wrap canvas{display:block;touch-action:none;cursor:grab}
 .canvas-wrap canvas:active{cursor:grabbing}
 .label-layer{position:absolute;inset:0;pointer-events:none}
-.stage-top{position:absolute;left:20px;right:20px;top:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:4;pointer-events:none}
-.seg{display:inline-flex;background:#f2f3f4;border-radius:12px;padding:4px;pointer-events:auto}
-.seg button{height:34px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.stitle{margin-top:16px}
+.stage-top{position:absolute;left:24px;right:24px;top:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:4;pointer-events:none}
+.stitle{margin-top:6px}
 .stitle h3{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
 .note{font-size:11px;color:var(--muted);padding-top:10px;white-space:nowrap}
-.photo-wrap{position:absolute;inset:0;background:#fff;z-index:3;display:grid;place-items:center;padding:110px 24px 40px}
-.photo-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted);z-index:2;background:#fff;transition:opacity .4s}
 .loading.done{opacity:0;pointer-events:none}
 
