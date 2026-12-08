@@ -68,19 +68,6 @@ window.PRICE_DATE = '12.08';
       feats: ['듀얼 등판', '썰매형(바퀴 없는) 베이스', '독서실·스터디용', '컴팩트한 크기']
     },
     {
-      id: 'tone', cat: 'chair', sub: '메쉬의자', collection: 'T SERIES', code: 'T-ONE',
-      name: '듀오백 T-ONE 메쉬 몰입형 집중력 학생 공부 의자',
-      tags: ['학생', '메쉬', '내일출발'],
-      orig: 198000, price: 178000, best: null, img: '20260727/7070c335f995a23b658d9826fc34f5fd.jpg', pno: 20221,
-      options: [
-        { name: '그레이·베이지', sw: '#7d8187', c: { frame: '#e7dfd2', back: '#7d8187', seat: '#6f7378', base: '#e7dfd2', arm: '#e7dfd2', armpad: '#ddd3c4' } },
-        { name: '그레이·화이트', sw: '#a3a7ac', c: { frame: '#f1f1f1', back: '#8f9399', seat: '#7f8389', base: '#eeeeee', arm: '#f1f1f1', armpad: '#e5e5e5' } }
-      ],
-      spec: chair({ family: 'tone', seatW: 0.47, seatD: 0.44, arms: 'curved', back: { type: 'mesh', w: 0.43, h: 0.49, bend: 0.04, lumbar: true } }),
-      points: [{ at: 'back', t: '몰입형 메쉬 등판', d: '메쉬 등판과 후면 타원 프레임으로 등을 받칩니다.' }, { at: 'arm', t: '곡선형 팔걸이', d: '좌판 아래에서 이어지는 곡선 지지대와 팔 패드.' }, P.mech],
-      feats: ['학생용 몰입형 설계', '후면 타원 지지 프레임', '메쉬 등판', '쿠션 좌판']
-    },
-    {
       id: 'd922', cat: 'chair', sub: '좌식의자', collection: 'ONDOL', code: 'D922',
       name: '온돌 D922 패브릭 폴딩형(접이식) 좌식의자',
       tags: ['좌식', '폴딩', '패브릭'],
