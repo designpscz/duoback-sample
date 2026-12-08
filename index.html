@@ -49,13 +49,14 @@
 
   <!-- ============ CENTER : 360° VIEW ============ -->
   <section class="viewer" aria-label="360도 제품 뷰어">
+    <div class="stage" id="stage">
     <div class="vhead">
       <h1>360° VIEW</h1>
       <p class="lead">우리 공간에 어울릴 디자인, 360°로 미리 만나보세요.</p>
       <p class="sub">제품을 드래그해 돌려보고, 확대해 디테일까지 확인해 보세요.</p>
     </div>
 
-    <div class="stage" id="stage">
+    <div class="stage-body">
       <div class="canvas-wrap" id="canvasWrap"></div>
       <div class="loading" id="loading">3D 모델을 불러오는 중…</div>
       <div class="photo-wrap" id="photoWrap" hidden><img id="stagePhoto" alt="" referrerpolicy="no-referrer"></div>
@@ -105,6 +106,7 @@
         </ul>
         <p>이 3D 모델은 제안용 샘플로, 제품 사진을 참고해 코드로 모델링했습니다. 사진에서 확인한 제품별 구조와 비율을 반영했습니다. 실측·CAD와 일치하는 모델은 아닙니다.</p>
       </div>
+    </div>
     </div>
   </section>
 

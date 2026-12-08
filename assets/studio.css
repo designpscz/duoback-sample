@@ -65,11 +65,12 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 
 /* ---------- viewer (center) — 360° VIEW ---------- */
 .viewer{display:flex;flex-direction:column;min-width:0;min-height:0}
-.vhead{padding:4px 4px 16px}
+.vhead{flex:none;padding:22px 24px 0;position:relative;z-index:5}
 .vhead h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 .vhead .lead{font-size:16px;margin-top:10px;color:var(--ink)}
 .vhead .sub{font-size:15px;color:#6d7176;margin-top:4px}
-.stage{position:relative;flex:1;min-height:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.stage-body{position:relative;flex:1;min-height:0}
 .canvas-wrap{position:absolute;inset:0}
 .canvas-wrap canvas{display:block;touch-action:none;cursor:grab}
 .canvas-wrap canvas:active{cursor:grabbing}
@@ -187,7 +188,8 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
   .plist{flex-direction:row;overflow-x:auto;overflow-y:hidden;flex:none;padding-bottom:10px;margin-right:0}
   .plist li{flex:0 0 250px}
   .finder .foot{display:none}
-  .stage{flex:none;height:70vh;min-height:460px}
+  .stage{flex:none}
+  .stage-body{flex:none;height:70vh;min-height:460px}
   .detail,.dscroll{overflow:visible}
   .topbar .mid{display:none}
 }
@@ -196,10 +198,11 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
   .brand .eng,.brand .sep,.topbar .right .en{display:none}
   .brand img{height:18px}
   .studio{padding:12px 16px;gap:12px}
+  .vhead{padding:16px 14px 0}
   .vhead h1{font-size:19px}
   .vhead .lead{font-size:15px}
   .vhead .sub{font-size:13px}
-  .stage{height:64vh;min-height:420px}
+  .stage-body{height:64vh;min-height:420px}
   .stage-top{left:14px;right:14px;top:14px}
   .stitle h3{font-size:22px}
   .note{display:none}
