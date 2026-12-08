@@ -1,0 +1,38 @@
+name: Deploy to GitHub Pages
+
+# main에 푸시할 때마다 사이트를 배포합니다.
+# index.html의 ?v=__V__ 를 커밋 해시로 바꿔서, 새 배포마다 브라우저가 CSS·JS를 새로 받게 합니다.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stamp asset version
+        run: sed -i "s/__V__/${GITHUB_SHA::7}/g" index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
