@@ -124,12 +124,21 @@
         <div class="swatches" id="swatches"></div>
 
         <div class="dimcard">
-          <div class="dimrow"><label>모델 크기 <small>cm</small></label><b id="dSize"></b></div>
+          <div class="width-option" id="deskWidthOption" hidden>
+            <label for="deskWidth">상판 너비</label>
+            <select id="deskWidth"></select>
+          </div>
+          <div class="dimrow"><label>모델 크기 <small>mm</small></label><b id="dSize"></b></div>
           <p class="cap" id="dSizeNote">가로 × 깊이 × 높이 · 사진 기반 추정</p>
           <div class="hsim" id="hsim" hidden>
-            <div class="hsim-row"><span>높이 시뮬레이션</span><output id="hsimOut"></output></div>
+            <div class="hsim-row"><label for="hsimRange">높이 시뮬레이션</label><output id="hsimOut"></output></div>
             <input type="range" id="hsimRange" step="1">
             <p class="cap" id="hsimCap"></p>
+          </div>
+          <div class="hsim" id="tsim" hidden>
+            <div class="hsim-row"><label for="tsimRange">각도 시뮬레이션</label><output id="tsimOut"></output></div>
+            <input type="range" id="tsimRange" step="1">
+            <p class="cap" id="tsimCap"></p>
           </div>
         </div>
 
@@ -139,7 +148,7 @@
 
       <div data-pane="photo" hidden>
         <div class="ph-big" id="phBig"></div>
-        <p class="ph-cap">듀오백몰 상품 대표 이미지입니다. 3D 모델과 함께 실제 질감·색상을 비교해 보세요.</p>
+        <p class="ph-cap" id="phCap"></p>
         <a class="link" id="phLink" target="_blank" rel="noopener">상품 페이지에서 사진 더 보기 ↗</a>
       </div>
 
@@ -173,11 +182,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const won = (n) => n.toLocaleString('ko-KR') + '원';
-const imgURL = (p) => window.DB_IMG + p.img;
+const imgURL = (p) => p.referencePhoto || window.DB_IMG + p.img;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, deskH: null, tab: 'core' };
+const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, deskH: null, deskW: null, tilt: null, tab: 'core' };
 const cur = () => PRODUCTS.find((p) => p.id === state.id);
+const deskWidth = (p) => state.deskW ?? p.spec.W;
 
 /* =====================================================================
    1. 텍스처 (코드로 생성: 메쉬 · 패브릭 · 우드 · 그림자)
@@ -273,7 +283,137 @@ const { buildChair } = window.createChairBuilders({ THREE, V, box, cyl, rod, tub
 /* =====================================================================
    4. 제품 빌더 — 책상
    ===================================================================== */
+function buildRoncoDesk(s, c) {
+  const group = new THREE.Group(), A = {};
+  const { W, D, H } = s;
+  // 높이를 바꾸면 함께 오르내리는 부품(상판·바깥 기둥·컨트롤러·액세서리)은 lift에 넣는다.
+  // 높이 시뮬레이션은 모델을 다시 만들지 않고 lift.position.y만 옮긴다(updateDeskHeight).
+  // 바닥 발·글라이드·안쪽 기둥은 group에 그대로 둔다.
+  const lift = new THREE.Group(); lift.name = 'RONCO lift'; lift.userData.H0 = H; group.add(lift);
+  const underside = H - 0.015, front = D / 2, rear = -front;
+  const legX = (s.frameWidths[Math.round(W * 1000)] / 1000 - 0.052) / 2;
+  const legZ = -0.038;
+  const frame = std(c.frame, 0.41, 0.12), glide = std('#292c2d', 0.65);
+  const plastic = std('#1d1f22', 0.45), panel = std('#121416', 0.35), steel = std('#a4a8a9', 0.29, 0.7);
+  const place = (m, x, y, z, parent = lift) => { m.position.set(x, y, z); parent.add(m); return m; };
+  const roundedExtrusion = (shape, height, bevel, materials) => mk(new THREE.ExtrudeGeometry(shape, {
+    depth: height - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel,
+    bevelSegments: 2, curveSegments: 8
+  }), materials);
+  const flat = (shape, height, bevel, mat, x, y, z) => {
+    const m = roundedExtrusion(shape, height, bevel, mat);
+    m.rotation.x = -Math.PI / 2;
+    return place(m, x, y + bevel, z);
+  };
+  const ringShape = (w, d, corner, wall) => {
+    const shape = rrShape(w, d, corner);
+    shape.holes.push(new THREE.Path(rrShape(w - 2 * wall, d - 2 * wall, corner - wall).getPoints(8)));
+    return shape;
+  };
+
+  // Rounded corners in plan, with a small edge bevel on the 15 mm board.
+  const topFace = c.wood ? new THREE.MeshStandardMaterial({ map: woodTex(c.top), roughness: 0.51 }) : std(c.top, 0.55);
+  const topEdge = std(c.wood ? '#624b3b' : c.top, 0.55);
+  const top = flat(rrShape(W - 0.0024, D - 0.0024, 0.018), 0.015, 0.0012, [topFace, topEdge], 0, underside, 0);
+  top.name = 'RONCO tabletop';
+  const { position, uv } = top.geometry.attributes;
+  const face = top.geometry.groups[0];
+  for (let i = face.start; i < face.start + face.count; i++) uv.setXY(i, position.getX(i) / W + 0.5, position.getY(i) / D + 0.5);
+  anchor(lift, A, 'top', V(-W * 0.12, H, 0.08), V(0, 1, 0.65));
+
+  const footY = 0.011, footH = 0.024, innerTop = 0.633, shellH = 0.582;
+  const shellBase = underside - 0.008 - shellH;
+  place(box(legX * 2, 0.031, 0.045, frame, 0.003), 0, underside - 0.015, legZ);
+  for (const k of [-1, 1]) {
+    const x = k * legX;
+    place(box(0.16, 0.009, 0.39, frame, 0.004), x - k * 0.035, underside - 0.004, legZ + 0.028);
+    place(box(0.058, footH, 0.52, frame, 0.004), x, footY + footH / 2, legZ + 0.026, group);
+    for (const z of [-0.237, 0.213]) {
+      place(cyl(0.019, 0.018, 0.009, glide), x, 0.0045, legZ + 0.026 + z, group);
+      place(cyl(0.007, 0.007, 0.005, steel), x, 0.010, legZ + 0.026 + z, group);
+    }
+    const inner = place(box(0.043, innerTop - footY - footH, 0.053, frame, 0.0025), x, (innerTop + footY + footH) / 2, legZ, group);
+    inner.name = 'RONCO inner column';
+    const shell = flat(ringShape(0.0508, 0.0628, 0.004, 0.0017), shellH, 0.0006, frame, x, shellBase, legZ);
+    shell.name = 'RONCO outer column';
+    flat(ringShape(0.0504, 0.0624, 0.004, 0.0032), 0.009, 0.0005, frame, x, shellBase - 0.003, legZ);
+    place(box(0.052, 0.0085, 0.064, frame, 0.002), x, underside - 0.004, legZ);
+    const screw = place(cyl(0.0026, 0.0026, 0.0014, steel, 12), x, shellBase + 0.011, legZ + 0.0318);
+    screw.rotation.x = Math.PI / 2;
+  }
+  anchor(lift, A, 'column', V(legX, shellBase + 0.052, legZ + 0.033), V(0.3, 0, 1));
+
+  const control = new THREE.Group();
+  place(control, W / 2 - 0.13, underside - 0.017, front - 0.006);
+  control.rotation.x = 0.19;
+  place(box(0.126, 0.008, 0.06, plastic, 0.002), W / 2 - 0.13, underside - 0.004, front - 0.034);
+  place(box(0.126, 0.025, 0.026, plastic, 0.003), 0, 0, -0.014, control);
+  place(box(0.12, 0.02, 0.003, panel, 0.001), 0, 0, 0, control);
+  const drawDisplay = (height) => (ctx, w, h) => {
+    ctx.fillStyle = '#141618'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#21272a'; ctx.fillRect(15, 15, 116, 50);
+    ctx.font = '35px monospace'; ctx.fillStyle = '#d4dcd8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.round(height * 100)), 73, 41);
+    ['▲', '▼', '1', '2', '3', 'M'].forEach((label, i) => ctx.fillText(label, 164 + 58 * i, 41));
+  };
+  const controlsTex = canvasTex(512, 80, drawDisplay(H));
+  controlsTex.userData.own = true;
+  // 컨트롤러 화면의 높이 숫자만 다시 그린다.
+  lift.userData.setDisplay = (height) => {
+    drawDisplay(height)(controlsTex.image.getContext('2d'), controlsTex.image.width, controlsTex.image.height);
+    controlsTex.needsUpdate = true;
+  };
+  place(new THREE.Mesh(new THREE.PlaneGeometry(0.116, 0.018), new THREE.MeshBasicMaterial({ map: controlsTex })), 0, 0, 0.0016, control);
+  anchor(control, A, 'control', V(0, 0, 0.002), V(0, 0, 1));
+
+  const motor = new THREE.Group(), motorX = legX - 0.034, motorZ = legZ + 0.053;
+  place(motor, motorX, underside - 0.024, motorZ);
+  motor.rotation.z = 0.29;
+  place(box(0.045, 0.045, 0.05, plastic, 0.006), 0, 0, 0, motor);
+  place(box(0.042, 0.107, 0.043, plastic, 0.008), 0, -0.065, 0, motor);
+  for (const dx of [-0.013, 0, 0.013]) place(box(0.003, 0.069, 0.004, panel, 0.001), dx, -0.065, 0.021, motor);
+  lift.add(tube([V(motorX - 0.018, underside - 0.034, motorZ), V(motorX - 0.054, underside - 0.058, motorZ + 0.045),
+    V(motorX - 0.067, underside - 0.009, front - 0.13), V(control.position.x, underside - 0.010, front - 0.056)], 0.0026, plastic, false, 24));
+
+  // Pivoting cup holder with open side walls and a slotted bottom.
+  const cupX = -W / 2 - 0.048, cupZ = front - 0.081, cupTop = underside - 0.009, cupBase = cupTop - 0.066;
+  place(box(0.103, 0.01, 0.039, plastic, 0.004), -W / 2 + 0.025, underside - 0.005, cupZ);
+  place(cyl(0.015, 0.017, 0.014, plastic), -W / 2 + 0.013, underside - 0.009, cupZ);
+  flat(ringShape(0.099, 0.098, 0.023, 0.006), 0.012, 0.0012, plastic, cupX, cupTop - 0.009, cupZ);
+  flat(ringShape(0.093, 0.092, 0.022, 0.007), 0.009, 0.0012, plastic, cupX, cupBase, cupZ);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const rib = box(0.018, 0.058, 0.008, plastic, 0.0025);
+    rib.rotation.y = -x * z * Math.PI / 4;
+    place(rib, cupX + x * 0.038, cupBase + 0.034, cupZ + z * 0.039);
+  }
+  place(cyl(0.011, 0.011, 0.007, plastic), cupX, cupBase + 0.005, cupZ);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    lift.add(tube([V(cupX, cupBase + 0.005, cupZ), V(cupX + 0.023 * Math.cos(a - 0.4), cupBase + 0.005, cupZ + 0.023 * Math.sin(a - 0.4)),
+      V(cupX + 0.043 * Math.cos(a), cupBase + 0.005, cupZ + 0.043 * Math.sin(a))], 0.0035, plastic, false, 12));
+  }
+  anchor(lift, A, 'cup', V(cupX, cupTop - 0.01, cupZ + 0.049), V(-0.4, 0.2, 1));
+
+  const clipX = -0.13, clipY = underside + 0.004;
+  place(box(0.154, 0.016, 0.009, plastic, 0.0035), clipX, clipY, rear - 0.003);
+  lift.add(tube([V(clipX - 0.068, clipY, rear - 0.005), V(clipX - 0.056, clipY, rear - 0.025),
+    V(clipX, clipY, rear - 0.032), V(clipX + 0.056, clipY, rear - 0.025), V(clipX + 0.068, clipY, rear - 0.005)], 0.004, plastic, false, 24));
+  for (let i = -2; i <= 2; i++) place(box(0.005, 0.008, 0.019, plastic, 0.0015), clipX + i * 0.022, clipY, rear - 0.012);
+  anchor(lift, A, 'clip', V(clipX, clipY, rear - 0.035), V(0, 0.2, -1));
+
+  const hookX = legX - 0.072, hookZ = 0.128, hookY = underside - 0.009;
+  place(box(0.042, 0.005, 0.034, frame, 0.0015), hookX, hookY, hookZ);
+  lift.add(tube([V(hookX - 0.013, hookY, hookZ + 0.01), V(hookX - 0.013, hookY - 0.041, hookZ + 0.014),
+    V(hookX - 0.01, hookY - 0.054, hookZ + 0.04), V(hookX, hookY - 0.037, hookZ + 0.061),
+    V(hookX + 0.01, hookY - 0.054, hookZ + 0.04), V(hookX + 0.013, hookY - 0.041, hookZ + 0.014),
+    V(hookX + 0.013, hookY, hookZ + 0.01)], 0.0023, steel, false, 32));
+  anchor(lift, A, 'hook', V(hookX, hookY - 0.049, hookZ + 0.055), V(0.1, -0.3, 1));
+
+  return { group, A };
+}
+
 function buildDesk(s, c) {
+  if (s.family === 'ronco') return buildRoncoDesk(s, c);
   const g = new THREE.Group(), A = {};
   const m = {
     top: c.wood ? new THREE.MeshStandardMaterial({ map: woodTex(c.top), roughness: 0.55 }) : std(c.top, 0.55),
@@ -450,7 +590,44 @@ function buildGLB(s, c) {
     const b = new THREE.Box3().setFromObject(obj, true);
     anchor(g, A, name, V(...f.map((k, i) => THREE.MathUtils.lerp(b.min.getComponent(i), b.max.getComponent(i), k))), V(...n));
   }
+  if (s.glbTilt) setupTilt(g, A, s.glbTilt, s.tiltDeg);
   return { group: g, A };
+}
+
+// 경첩으로 기울어지는 상판(LS1 왼쪽 판). 경첩 노드 하나를 돌리면 그 아래 판·받침대·레일이 같이 돈다.
+// t.attach(책·지지대 위 축)와 t.anchors(포인트)는 경첩에 붙여 함께 돌게 하고,
+// 각도 지지대는 고정된 아래 축과 판에 붙은 위 축 사이를 잇도록 각도마다 다시 놓는다.
+// 결과로 g.userData.setTilt(도), tiltRange, tiltDefault를 남긴다.
+function setupTilt(g, A, t, deg) {
+  const hinge = g.getObjectByName(t.hinge); if (!hinge) return;
+  g.updateMatrixWorld(true);
+  const sign = Math.sign(hinge.rotation.x) || 1;
+  const builtDeg = Math.round(THREE.MathUtils.radToDeg(Math.abs(hinge.rotation.x)));
+  // attach는 월드 위치·방향을 그대로 둔 채 부모만 바꾸므로, 포인트 노멀(userData.n)은 그대로 두면 판과 같이 돈다.
+  for (const n of t.attach || []) { const o = g.getObjectByName(n); if (o) hinge.attach(o); }
+  for (const key of t.anchors || []) { const a = A[key]; if (a) hinge.attach(a); }
+  const struts = (t.struts || []).map(([name, lo, hi]) => {
+    const o = g.getObjectByName(name), a = g.getObjectByName(lo), b = g.getObjectByName(hi);
+    if (!o || !a || !b) return null;
+    const pa = o.parent.worldToLocal(a.getWorldPosition(V(0, 0, 0))), pb = o.parent.worldToLocal(b.getWorldPosition(V(0, 0, 0)));
+    return { o, a, b, len0: pa.distanceTo(pb) };
+  }).filter(Boolean);
+  const Y = V(0, 1, 0), pa = V(0, 0, 0), pb = V(0, 0, 0), dir = V(0, 0, 0);
+  g.userData.tiltRange = [t.min ?? 0, t.max ?? 90];
+  g.userData.tiltDefault = builtDeg;
+  g.userData.setTilt = (d) => {
+    hinge.rotation.x = sign * THREE.MathUtils.degToRad(d);
+    g.updateMatrixWorld(true);
+    for (const s of struts) {
+      s.o.parent.worldToLocal(s.a.getWorldPosition(pa)); s.o.parent.worldToLocal(s.b.getWorldPosition(pb));
+      const len = dir.subVectors(pb, pa).length();
+      s.o.position.addVectors(pa, pb).multiplyScalar(0.5);
+      s.o.quaternion.setFromUnitVectors(Y, dir.normalize());
+      s.o.scale.y = Math.max(len / s.len0, 0.01);
+    }
+    g.updateMatrixWorld(true);
+  };
+  if (deg != null) g.userData.setTilt(deg);
 }
 
 /* =====================================================================
@@ -544,7 +721,9 @@ function buildModel({ animate = false, refit = false } = {}) {
   camera.updateProjectionMatrix();
   disposeModel();
   const spec = { ...p.spec };
-  if (spec.type === 'motion' && state.deskH) spec.H = state.deskH;
+  if (spec.type === 'motion') spec.H = state.deskH ?? spec.H;
+  if (spec.frameWidths) spec.W = deskWidth(p);
+  if (spec.glbTilt) spec.tiltDeg = state.tilt;
   const useGLB = spec.glb && !glbFailed[spec.glb];
   if (useGLB && !glbCache[spec.glb]) {
     // GLB를 받는 동안 로딩 문구를 띄우고, 다 받으면 같은 제품일 때만 다시 그린다.
@@ -562,6 +741,7 @@ function buildModel({ animate = false, refit = false } = {}) {
   $('#loading').classList.add('done');
 
   bbox = new THREE.Box3().setFromObject(model, true);
+  model.userData.bbox0 = bbox.clone();
   const size = bbox.getSize(V(0, 0, 0));
   const c = bbox.getCenter(V(0, 0, 0));
   contact.scale.set(size.x * 1.15 + 0.12, size.z * 1.15 + 0.12, 1); contact.position.set(c.x, 0.0015, c.z);
@@ -569,7 +749,8 @@ function buildModel({ animate = false, refit = false } = {}) {
   sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.1; sc.far = 12; sc.updateProjectionMatrix();
   key.position.set(c.x + (p.id === 'q1' ? -1.4 : 1.4), 3.4, c.z + 2.0); key.target.position.set(c.x, 0, c.z);
 
-  buildDims(bbox, p);
+  const sizeBounds = spec.frameWidths ? new THREE.Box3(V(-spec.W / 2, 0, -spec.D / 2), V(spec.W / 2, spec.H, spec.D / 2)) : bbox;
+  buildDims(sizeBounds, p);
   p.points.forEach((pt, i) => {
     const a = A[pt.at]; if (!a) return;
     const el = document.createElement('div'); el.className = 'hs';
@@ -579,13 +760,45 @@ function buildModel({ animate = false, refit = false } = {}) {
     hotspots.push({ i, anchor: a, el, obj, pt });
   });
   applyToggles();
-  updateSize(size);
+  updateSize(sizeBounds.getSize(V(0, 0, 0)));
 
   if (refit) {
     center.copy(c); radius = size.length() / 2;
     controls.minDistance = radius * 0.7; controls.maxDistance = radius * 7;
   }
   if (animate) { intro = { t: performance.now(), d: 1100, r: -1.15 }; model.rotation.y = intro.r; }
+}
+
+// 높이 시뮬레이션: 모델을 다시 만들지 않고 오르내리는 부품(lift)만 옮긴 뒤
+// 크기·치수선·회전 중심만 새 높이에 맞춘다. lift가 없는 모델은 예전처럼 다시 만든다.
+function updateDeskHeight({ refit = false } = {}) {
+  const lift = model?.getObjectByName('RONCO lift');
+  if (!lift) { buildModel({ refit }); return; }
+  const p = cur(), spec = p.spec, H = state.deskH ?? spec.H, dy = H - lift.userData.H0;
+  lift.position.y = dy;
+  lift.userData.setDisplay?.(H);
+  model.updateMatrixWorld(true);
+
+  // 상판이 가장 높은 부품이므로, 처음 만든 외곽 상자의 윗면만 같은 만큼 옮기면 된다.
+  bbox = model.userData.bbox0.clone(); bbox.max.y += dy;
+  const size = bbox.getSize(V(0, 0, 0)), c = bbox.getCenter(V(0, 0, 0));
+  const R = Math.max(size.x, size.y, size.z) * 0.9 + 0.2, sc = key.shadow.camera;
+  sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.updateProjectionMatrix();
+
+  if (dimGroup) {
+    dimGroup.traverse((o) => { if (o.isCSS2DObject) o.element.remove(); o.geometry?.dispose(); o.material?.dispose(); });
+    dimGroup.removeFromParent(); dimGroup = null; dimObjs = [];
+  }
+  const W = spec.frameWidths ? deskWidth(p) : spec.W;
+  const sizeBounds = spec.frameWidths ? new THREE.Box3(V(-W / 2, 0, -spec.D / 2), V(W / 2, H, spec.D / 2)) : bbox;
+  buildDims(sizeBounds, p);
+  applyToggles();
+  updateSize(sizeBounds.getSize(V(0, 0, 0)));
+
+  if (refit) {
+    center.copy(c); radius = size.length() / 2;
+    controls.minDistance = radius * 0.7; controls.maxDistance = radius * 7;
+  }
 }
 
 function buildDims(b, p) {
@@ -596,13 +809,15 @@ function buildDims(b, p) {
   seg([V(min.x, y0, zf), V(max.x, y0, zf), V(min.x, y0, zf - t), V(min.x, y0, zf + t), V(max.x, y0, zf - t), V(max.x, y0, zf + t)]);
   seg([V(xr, y0, min.z), V(xr, y0, max.z), V(xr - t, y0, min.z), V(xr + t, y0, min.z), V(xr - t, y0, max.z), V(xr + t, y0, max.z)]);
   seg([V(xl, 0, zb), V(xl, max.y, zb), V(xl - t, 0, zb), V(xl + t, 0, zb), V(xl - t, max.y, zb), V(xl + t, max.y, zb)]);
-  const cm = cmText;
   const lab =(txt, pos) => { const el = document.createElement('div'); el.className = 'dim-label'; el.textContent = txt; const ob = new CSS2DObject(el); ob.position.copy(pos); g.add(ob); dimObjs.push(ob); };
   // 도면 치수(p.dims, mm)가 있으면 그 값을, 없으면 모델 크기를 쓴다.
-  const d = p.dims, dw = d ? mmCm(d.W) : cm(max.x - min.x), dd = d ? mmCm(d.D) : cm(max.z - min.z), dh = d ? mmCm(d.H) : cm(max.y);
-  lab(`가로 ${dw} cm`, V((min.x + max.x) / 2, y0, zf + 0.07));
-  lab(`깊이 ${dd} cm`, V(xr + 0.08, y0, (min.z + max.z) / 2));
-  lab(`높이 ${dh} cm`, V(xl - 0.02, max.y / 2, zb));
+  const d = p.dims;
+  const dw = d?.W != null ? mmText(d.W) : mText(max.x - min.x);
+  const dd = d?.D != null ? mmText(d.D) : mText(max.z - min.z);
+  const dh = d?.H != null && !p.spec.frameWidths ? mmText(d.H) : mText(max.y);
+  lab(`가로 ${dw} mm`, V((min.x + max.x) / 2, y0, zf + 0.07));
+  lab(`깊이 ${dd} mm`, V(xr + 0.08, y0, (min.z + max.z) / 2));
+  lab(`높이 ${dh} mm`, V(xl - 0.02, max.y / 2, zb));
   model.add(g); dimGroup = g;
 }
 
@@ -636,6 +851,7 @@ function flyTo(target, theta, phi, r, dur = 850) {
 }
 function viewAngles(name) {
   if (cur().id === 'd2500g' && D2500_VIEWS[name]) return D2500_VIEWS[name];
+  if (cur().spec.family === 'ronco' && name === 'home') return [-0.54, 1.27];
   const view = cur().id === 'q1' && window.Q1_FIT?.views[name === 'home' ? 'quarter' : name];
   return view ? [view.theta, view.phi] : VIEWS[name];
 }
@@ -643,7 +859,7 @@ function applyViewPose(name) {
   const base = cur().id === 'q1' && model?.getObjectByName('Q1 base assembly');
   if (base && (name === 'front' || name === 'home')) base.rotation.y = name === 'front' ? 0 : 0.42;
 }
-function setView(name, dur) { applyViewPose(name); const [th, ph] = viewAngles(name); flyTo(center, th, ph, fitDistance(), dur); }
+function setView(name, dur) { focus = null; applyViewPose(name); const [th, ph] = viewAngles(name); flyTo(center, th, ph, fitDistance(), dur); }
 function placeCamera(name) {
   applyViewPose(name);
   const [th, ph] = viewAngles(name);
@@ -664,6 +880,25 @@ function focusPoint(i) {
   const s = new THREE.Spherical().setFromVector3(dir);
   const tgt = _p.clone().lerp(center, 0.35);
   flyTo(tgt, s.theta, THREE.MathUtils.clamp(s.phi, 0.35, 2.7), fitDistance() * 0.8);
+  focus = { t: null, d: 0, last: null };
+}
+// 포인트를 누르면 회전 중심이 그 부위로 옮겨 간다. 그 상태에서 휠로 축소하면
+// 거리에 비례해 회전 중심을 제품 가운데(center)로 되돌려, 다 축소했을 때 처음 화면처럼 잡히게 한다.
+// 사용자가 직접 팬(이동)하면 그만둔다.
+let focus = null;
+const _ft = V(0, 0, 0);
+function relaxFocus() {
+  if (!focus || tween) return;
+  const dist = camera.position.distanceTo(controls.target), D = fitDistance();
+  if (!focus.last) {
+    // 포인트 이동이 끝났거나(또는 도중에 끊긴) 첫 프레임: 지금 위치를 기준으로 삼는다.
+    focus.t = controls.target.clone(); focus.d = Math.min(dist, D * 0.95); focus.last = focus.t.clone();
+  } else if (controls.target.distanceToSquared(focus.last) > 1e-10) { focus = null; return; }
+  const k = THREE.MathUtils.clamp((dist - focus.d) / (D - focus.d), 0, 1);
+  _ft.copy(focus.t).lerp(center, k);
+  camera.position.add(_ft).sub(controls.target);
+  controls.target.copy(_ft); focus.last.copy(_ft);
+  if (k >= 1) focus = null;
 }
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
@@ -683,7 +918,7 @@ function loop(now) {
     const sp = new THREE.Spherical(THREE.MathUtils.lerp(tween.r0, tween.r1, e), THREE.MathUtils.lerp(tween.ph0, tween.ph1, e), THREE.MathUtils.lerp(tween.th0, tween.th1, e));
     camera.position.setFromSpherical(sp).add(tg); controls.target.copy(tg); camera.lookAt(tg);
     if (k >= 1) tween = null;
-  } else controls.update();
+  } else { controls.update(); relaxFocus(); }
   updateHotspots();
   renderer.render(scene, camera);
   labels.render(scene, camera);
@@ -719,16 +954,14 @@ function renderList() {
       <span class="cdots">${p.options.map((o) => `<i style="background:${o.sw}"></i>`).join('')}</span></span></button></li>`;
   }).join('') : `<li class="empty">검색 결과가 없습니다.</li>`;
 }
-// m → cm, 정수로 반올림하지 않고 mm 단위(소수 첫째 자리)까지 보여준다.
-const cmText = (m) => String(+(m * 100).toFixed(1));
-// 도면 mm 값 → cm 글자. 높이 조절 제품은 [최소, 최대] 범위로 적는다.
-const mmCm = (v) => Array.isArray(v) ? v.map((x) => x / 10).join('–') : String(v / 10);
+// 모델 크기(m) → mm 정수.
+const mText = (m) => String(Math.round(m * 1000));
+// 도면 mm 값 → 글자. 높이 조절 제품은 [최소, 최대]를 도면처럼 '1150 / 1210'으로 적는다.
+const mmText = (v) => Array.isArray(v) ? v.join(' / ') : String(v);
 function updateSize(size) {
   const p = cur(), d = p.dims;
-  $('#dSize').textContent = p.id === 'q1' ? '66.5 × 54.2 × 115–121'
-    : d ? `${mmCm(d.W)} × ${mmCm(d.D)} × ${mmCm(d.H)}` : `${cmText(size.x)} × ${cmText(size.z)} × ${cmText(size.y)}`;
-  $('#dSizeNote').textContent = p.id === 'q1' ? '제공 도면의 가로 × 본체 깊이 × 높이 · 좌판 폭 48.7cm · 좌면 높이 42–48cm'
-    : d ? `가로 × 깊이 × 높이 · ${d.note}` : '가로 × 깊이 × 높이 · 사진 기반 추정';
+  $('#dSize').textContent = `${mmText(d?.W ?? mText(size.x))} × ${mmText(d?.D ?? mText(size.z))} × ${mmText(d?.H ?? mText(size.y))}`;
+  $('#dSizeNote').textContent = d ? `가로 × 깊이 × 높이 · ${d.note}` : '가로 × 깊이 × 높이 · 사진 기반 추정';
 }
 function renderDetail() {
   const p = cur(), opt = p.options[state.opt], idx = PRODUCTS.indexOf(p);
@@ -744,6 +977,12 @@ function renderDetail() {
   $('#pointList').innerHTML = p.points.map((pt, i) => `<li><button data-pt="${i}"><span class="n">${i + 1}</span><span><b>${esc(pt.t)}</b><span>${esc(pt.d)}</span></span></button></li>`).join('');
 
   const hs = $('#hsim');
+  $('#deskWidthOption').hidden = !p.spec.frameWidths;
+  if (p.spec.frameWidths) {
+    const select = $('#deskWidth');
+    select.innerHTML = Object.keys(p.spec.frameWidths).map((w) => `<option value="${w}">${w} mm</option>`).join('');
+    select.value = mText(deskWidth(p));
+  }
   if (p.spec.type === 'motion') {
     hs.hidden = false;
     const r = $('#hsimRange'); r.min = Math.round(p.spec.Hmin * 100); r.max = Math.round(p.spec.Hmax * 100);
@@ -751,16 +990,26 @@ function renderDetail() {
     $('#hsimOut').textContent = r.value + ' cm';
     $('#hsimCap').textContent = `슬라이더로 상판 높이를 바꿔보세요 (높이 조절 범위 ${r.min}~${r.max} cm)`;
   } else hs.hidden = true;
+  const tilt = p.spec.glbTilt;
+  $('#tsim').hidden = !tilt;
+  if (tilt) {
+    const r = $('#tsimRange'); r.min = tilt.min ?? 0; r.max = tilt.max ?? 90;
+    r.value = state.tilt ?? tilt.default;
+    $('#tsimOut').textContent = r.value + '°';
+    $('#tsimCap').textContent = `슬라이더로 ${tilt.label || '상판'} 각도를 바꿔보세요 (각도 조절 범위 ${r.min}~${r.max}°)`;
+  }
 
   $('#phBig').innerHTML = `<img src="${imgURL(p)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('이미지를 불러오지 못했습니다'))">`;
+  $('#phCap').textContent = p.referencePhoto ? '3D 모델에 사용한 제품 참고 사진입니다.' : '듀오백몰 상품 대표 이미지입니다. 3D 모델과 함께 실제 질감·색상을 비교해 보세요.';
   $('#phLink').href = window.DB_URL + p.pno;
 
-  const H = p.spec.kind === 'desk' ? `${Math.round(p.spec.W * 100)} × ${Math.round(p.spec.D * 100)} cm 상판` : '—';
+  const tabletop = p.spec.frameWidths ? `${mText(deskWidth(p))} × ${mText(p.spec.D)} mm · 두께 15 mm`
+    : `${Math.round(p.spec.W * 100)} × ${Math.round(p.spec.D * 100)} cm 상판`;
   $('#specTable').innerHTML = [
     ['모델명', p.code], ['상품명', p.name], ['분류', `${p.cat === 'chair' ? '의자' : '책상/책장'} › ${p.sub}`],
     ['컬렉션', p.collection], ['색상 옵션', p.options.map((o) => o.name).join(', ')],
     ...(p.id === 'q1' ? [['도면 크기', 'W665 × D542 × H1150–1210 mm'], ['좌판', '폭 487 × 깊이 485 mm · 좌면 높이 420–480 mm'], ['팔걸이', '고정형 일체형 · 좌면에서 200 mm']] : []),
-    ...(p.spec.kind === 'desk' ? [['상판', H]] : []),
+    ...(p.spec.kind === 'desk' ? [['상판', tabletop]] : []),
     ['주요 특징', p.feats.join('<br>')]
   ].map(([k, v]) => `<tr><th>${k}</th><td>${k === '주요 특징' ? v : esc(v)}</td></tr>`).join('');
 
@@ -775,7 +1024,7 @@ function renderDetail() {
 
 function selectProduct(id, { push = true } = {}) {
   if (!PRODUCTS.some((p) => p.id === id)) return;
-  state.id = id; state.opt = 0; state.deskH = null;
+  state.id = id; state.opt = 0; state.deskH = null; state.deskW = null; state.tilt = null;
   closeHotspots(); $('#infoPop').hidden = true;
   renderList(); renderDetail();
   buildModel({ animate: true, refit: true });
@@ -793,7 +1042,33 @@ $('#swatches').addEventListener('click', (e) => {
   state.opt = +b.dataset.opt; renderDetail(); buildModel();
 });
 $('#pointList').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) focusPoint(+b.dataset.pt); });
-$('#hsimRange').addEventListener('input', (e) => { state.deskH = e.target.value / 100; $('#hsimOut').textContent = e.target.value + ' cm'; buildModel(); });
+$('#deskWidth').addEventListener('change', (e) => {
+  state.deskW = Number(e.target.value) / 1000;
+  closeHotspots(); renderDetail(); buildModel({ refit: true }); setView('home', 450);
+});
+// 각도 시뮬레이션: 모델을 다시 만들지 않고 경첩만 돌린다(setupTilt).
+$('#tsimRange').addEventListener('input', (e) => {
+  state.tilt = +e.target.value;
+  $('#tsimOut').textContent = e.target.value + '°';
+  model?.userData.setTilt?.(state.tilt);
+});
+$('#hsimRange').addEventListener('input', (e) => {
+  state.deskH = e.target.value / 100;
+  $('#hsimOut').textContent = e.target.value + ' cm';
+  const prevCenter = center.clone(), refit = !!cur().spec.frameWidths;
+  const prevFit = refit ? fitDistance() : 1;
+  if (refit) {
+    focus = null; tween = null;
+    if (intro) { intro = null; if (model) model.rotation.y = 0; }
+  }
+  updateDeskHeight({ refit });
+  if (refit) {
+    const shift = center.clone().sub(prevCenter);
+    const viewOffset = camera.position.clone().sub(controls.target).multiplyScalar(fitDistance() / prevFit);
+    controls.target.add(shift);
+    camera.position.copy(controls.target).add(viewOffset);
+  }
+});
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return; state.tab = b.dataset.tab;
   $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -808,7 +1083,7 @@ $('#toolbar').addEventListener('click', (e) => {
 });
 renderer.domElement.addEventListener('pointerdown', () => { $('#infoPop').hidden = true; $('[data-act=info]').classList.remove('on'); });
 document.addEventListener('keydown', (e) => {
-  const typing = e.target.matches('input, textarea');
+  const typing = e.target.matches('input, textarea, select');
   if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); return; }
   if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); $('#infoPop').hidden = true; return; }
   if (typing) return;

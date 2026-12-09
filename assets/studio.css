@@ -134,10 +134,13 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .sw:hover{border-color:#cfd3d6}
 .sw.on{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal);background:var(--teal-50)}
 .dimcard{background:#f6f7f8;border-radius:14px;padding:16px 18px;margin-bottom:20px}
-.dimrow{display:flex;align-items:baseline;gap:12px}
-.dimrow label{font-size:12px;color:var(--muted);width:60px;flex:none;white-space:nowrap}
+.width-option{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:13px;font-weight:600}
+.width-option select{min-height:34px;padding:4px 8px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;font:inherit}
+.dimrow{display:flex;flex-direction:column;gap:4px}
+.dimrow label{font-size:12px;color:var(--muted);white-space:nowrap}
 .dimrow label small{font-size:11px}
-.dimrow b{font-size:21px;font-weight:700;letter-spacing:-.01em}
+/* 값이 중간에서 줄바꿈되지 않게 한 줄로 두고, 좁은 폭에서는 글자 크기를 줄인다. */
+.dimrow b{font-size:clamp(17px,1.5vw,21px);font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .dimcard .cap{font-size:11px;color:var(--muted);margin:3px 0 0 0;line-height:1.5}
 .hsim{margin-top:14px;padding-top:14px;border-top:1px solid #e8eaec}
 .hsim-row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
