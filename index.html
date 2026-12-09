@@ -51,9 +51,8 @@
   <section class="viewer" aria-label="360도 제품 뷰어">
     <div class="stage" id="stage">
     <div class="vhead">
-      <h1>360° VIEW</h1>
-      <p class="lead">우리 공간에 어울릴 디자인, 360°로 미리 만나보세요.</p>
-      <p class="sub">제품을 드래그해 돌려보고, 확대해 디테일까지 확인해 보세요.</p>
+      <h1>AI 3D Product Rendering</h1>
+      <p class="lead">실제 제품 촬영 이미지를 기반으로 생성형 AI를 활용한 고품질 3D 스타일 렌더링 콘텐츠 제작</p>
     </div>
 
     <div class="stage-body">
@@ -496,17 +495,29 @@ contact.rotation.x = -Math.PI / 2; contact.position.y = 0.0015; contact.renderOr
 
 let model = null, hotspots = [], dimObjs = [], dimGroup = null, bbox = null, center = new THREE.Vector3(), radius = 1, intro = null, tween = null;
 
+// 하단 안내 문구·툴바가 캔버스 아래쪽을 덮으므로, 화면 중심을 그 높이의 절반보다 조금 더(lift) 올리고
+// 맞춤 거리도 툴바 위쪽 영역(viewH) 기준으로 잡는다. 확대해도 제품이 툴바와 덜 겹친다.
+let lift = 0, viewH = 1;
 function fitDistance() {
-  const vh = THREE.MathUtils.degToRad(camera.fov / 2);
-  const hh = Math.atan(Math.tan(vh) * camera.aspect);
+  const vh = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * viewH);
+  const hh = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
   return (radius / Math.sin(Math.min(vh, hh))) * 1.04;
 }
 function resize() {
   const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+  const sb = $('#stageBottom');
+  const covered = sb ? wrap.getBoundingClientRect().bottom - sb.getBoundingClientRect().top : 0;
+  const free = Math.max(0, Math.min(covered, h * 0.3));
+  // 툴바 위쪽 영역의 가운데(free/2)보다 화면 높이의 4%를 더 올린다.
+  lift = Math.round(free / 2 + h * 0.04);
+  viewH = (h - free) / h;
   renderer.setSize(w, h); labels.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  camera.setViewOffset(w, h, 0, lift, w, h);
+  camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(wrap);
+new ResizeObserver(resize).observe($('#stageBottom'));
 
 /* =====================================================================
    6. 모델 교체 · 치수 · 포인트
