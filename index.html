@@ -485,6 +485,10 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0xe3e6e9, 0.55));
 const key = new THREE.DirectionalLight(0xffffff, 1.5);
 key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 14; key.shadow.blurSamples = 24; key.shadow.bias = -0.0005;
 scene.add(key, key.target);
+const rearFill = new THREE.DirectionalLight(0xffffff, 0.96);
+rearFill.position.set(-1.4, 1.7, -2.7);
+rearFill.visible = false;
+scene.add(rearFill);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }));
@@ -524,6 +528,7 @@ let modelRequest = 0;
 function buildModel({ animate = false, refit = false } = {}) {
   const request = ++modelRequest;
   const p = cur(), opt = p.options[state.opt];
+  rearFill.visible = p.id === 'd2500g';
   camera.fov = p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30;
   camera.updateProjectionMatrix();
   disposeModel();
@@ -612,12 +617,14 @@ function closeHotspots() { hotspots.forEach((h) => h.el.classList.remove('open')
    7. 카메라 이동 (정면·측면·후면·하단·포인트)
    ===================================================================== */
 const VIEWS = { home: [0.62, 1.2], front: [0, 1.42], side: [Math.PI / 2, 1.42], back: [Math.PI, 1.36], bottom: [0.45, 2.6] };
+const D2500_VIEWS = { home: [0.42, 1.46], front: [0, 1.51], side: [Math.PI / 2, 1.51], back: [Math.PI, 1.51] };
 function flyTo(target, theta, phi, r, dur = 850) {
   const t0 = controls.target.clone(), s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0));
   let dTh = theta - s0.theta; dTh = Math.atan2(Math.sin(dTh), Math.cos(dTh));
   tween = { start: performance.now(), dur, t0, t1: target.clone(), r0: s0.radius, r1: r, th0: s0.theta, th1: s0.theta + dTh, ph0: s0.phi, ph1: phi };
 }
 function viewAngles(name) {
+  if (cur().id === 'd2500g' && D2500_VIEWS[name]) return D2500_VIEWS[name];
   const view = cur().id === 'q1' && window.Q1_FIT?.views[name === 'home' ? 'quarter' : name];
   return view ? [view.theta, view.phi] : VIEWS[name];
 }

@@ -112,6 +112,7 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
 
   function buildChair(s, c) {
     if (s.family === 'q' && s.seatType !== 'mesh') return buildQ1(s, c);
+    if (s.family === 'classic') return buildD2500(s, c);
     if (s.floor) return buildFloorChair(s, c);
     const g = new THREE.Group(), A = {}, m = materials(c), sh = s.seatH, sw = s.seatW, sd = s.seatD;
     base(g, A, s, m);
@@ -190,6 +191,361 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
       }
     }
     g.userData.productFamily=s.family; return {group:g,A};
+  }
+
+  let d2500Weave;
+  function d2500Fabric(material, across, along) {
+    if (!d2500Weave) {
+      const size = 128, pixels = new Uint8Array(size * size * 4);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const warpOnTop = ((x >> 2) + (y >> 2)) % 2 === 0;
+          const thread = warpOnTop ? x % 4 : y % 4;
+          const shade = [207, 231, 247, 226][thread] + (x * 13 + y * 7) % 7;
+          const i = (y * size + x) * 4;
+          pixels[i] = pixels[i + 1] = pixels[i + 2] = shade;
+          pixels[i + 3] = 255;
+        }
+      }
+      d2500Weave = new THREE.DataTexture(pixels, size, size);
+      d2500Weave.wrapS = d2500Weave.wrapT = THREE.RepeatWrapping;
+      d2500Weave.colorSpace = THREE.SRGBColorSpace;
+      d2500Weave.magFilter = THREE.LinearFilter;
+      d2500Weave.minFilter = THREE.LinearMipmapLinearFilter;
+      d2500Weave.generateMipmaps = true;
+      d2500Weave.anisotropy = 8;
+    }
+    const texture = d2500Weave.clone();
+    texture.repeat.set(across, along);
+    texture.userData.own = true;
+    texture.needsUpdate = true;
+    material.map = material.bumpMap = texture;
+    material.bumpScale = 0.00038;
+    material.roughness = 0.89;
+    material.needsUpdate = true;
+  }
+
+  function buildD2500(s, c) {
+    const group = new THREE.Group(), A = {}, m = materials(c);
+    group.name = 'D2500G-DAS';
+    const seatY = s.seatH;
+    const rearShell = std('#333439', 0.61);
+    const bracketFinish = std('#363739', 0.57, 0.12);
+    const mountFinish = std('#252629', 0.69);
+    const edgeFinish = std('#434548', 0.53);
+    const stitching = std('#25262a', 0.94);
+    const leather = std(c.head || c.back, 0.62);
+    const backY = seatY + 0.050;
+    const backZ = -s.seatD / 2 + 0.055;
+    const adjusterZ = -0.048;
+    const back = new THREE.Group();
+    back.name = 'D2500 dual back and adjuster';
+    back.position.set(0, backY, backZ);
+    group.add(back);
+
+    function add(parent, object, name, x = 0, y = 0, z = 0) {
+      object.name = name;
+      object.position.set(x, y, z);
+      if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+      parent.add(object);
+      return object;
+    }
+
+    // The photographed shells and upholstery share a perimeter. Model each
+    // face with the same outline so there is no gap around the curved edge.
+    function mould(parent, outline, center, depth, material, name, reverse = false) {
+      const positions = [], uv = [], indices = [], rings = 32, count = outline.length;
+      const bounds = new THREE.Box2().setFromPoints(outline), span = bounds.getSize(new THREE.Vector2());
+      function vertex(x, y, radius) {
+        positions.push(x, y, depth(x, y, radius));
+        uv.push((x - bounds.min.x) / span.x, (y - bounds.min.y) / span.y);
+      }
+      function triangle(a, b, c) { indices.push(a, reverse ? c : b, reverse ? b : c); }
+      for (let j = 0; j < rings; j++) {
+        // Cosine spacing gives the rounded outer edge more vertices.
+        const radius = Math.cos(j / rings * Math.PI / 2);
+        for (let i = 0; i < count; i++) {
+          const p = outline[i];
+          vertex(THREE.MathUtils.lerp(center.x, p.x, radius), THREE.MathUtils.lerp(center.y, p.y, radius), radius);
+          if (j + 1 === rings) continue;
+          const a = j * count + i, b = j * count + (i + 1) % count;
+          triangle(a, b, a + count);
+          triangle(b, b + count, a + count);
+        }
+      }
+      vertex(center.x, center.y, 0);
+      const last = (rings - 1) * count;
+      for (let i = 0; i < count; i++) triangle(last + i, last + (i + 1) % count, rings * count);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return add(parent, new THREE.Mesh(geo, material), name);
+    }
+
+    function perimeter(shape, count = 112) {
+      const points = shape.getSpacedPoints(count).slice(0, -1);
+      return THREE.ShapeUtils.isClockWise(points) ? points.reverse() : points;
+    }
+    function extrude(shape, thickness, bevel, material) {
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: thickness, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 20
+      });
+      geometry.translate(0, 0, -thickness / 2);
+      return new THREE.Mesh(geometry, material);
+    }
+    function slab(shape, thickness, bevel, material) {
+      const part = extrude(shape, thickness, bevel, material);
+      part.rotation.x = -Math.PI / 2;
+      return part;
+    }
+
+    // Smooth rectangular sections along a bent centre line, used for the
+    // flattened uprights visible in the side and rear photographs.
+    function support(points, width, depth, material, acrossBinormal = false) {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+      const lengthSteps = 44, sides = 20, frames = curve.computeFrenetFrames(lengthSteps, false);
+      const positions = [], indices = [];
+      for (let j = 0; j <= lengthSteps; j++) {
+        const t = j / lengthSteps, p = curve.getPointAt(t);
+        const right = acrossBinormal ? frames.binormals[j] : frames.normals[j];
+        const normal = right.clone().cross(frames.tangents[j]);
+        for (let i = 0; i < sides; i++) {
+          const angle = 2 * Math.PI * i / sides;
+          const squircle = (v) => Math.sign(v) * Math.abs(v) ** 0.48;
+          const q = p.clone().addScaledVector(right, width(t) * squircle(Math.cos(angle)) / 2)
+            .addScaledVector(normal, depth(t) * squircle(Math.sin(angle)) / 2);
+          positions.push(q.x, q.y, q.z);
+          if (j < lengthSteps) {
+            const a = j * sides + i, b = j * sides + (i + 1) % sides;
+            indices.push(a, a + sides, b, b, a + sides, b + sides);
+          }
+        }
+      }
+      const end = lengthSteps * sides;
+      for (let i = 1; i < sides - 1; i++) indices.push(0, i, i + 1, end, end + i + 1, end + i);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return new THREE.Mesh(geometry, material);
+    }
+
+    const pad = new THREE.Shape();
+    pad.moveTo(0.018, 0.047);
+    pad.bezierCurveTo(0.011, 0.078, 0.010, 0.256, 0.020, 0.322);
+    pad.bezierCurveTo(0.025, 0.356, 0.045, 0.383, 0.078, 0.382);
+    pad.bezierCurveTo(0.133, 0.383, 0.158, 0.365, 0.172, 0.312);
+    pad.bezierCurveTo(0.188, 0.263, 0.205, 0.158, 0.202, 0.104);
+    pad.bezierCurveTo(0.198, 0.038, 0.172, 0.006, 0.114, 0.001);
+    pad.bezierCurveTo(0.058, -0.006, 0.027, -0.003, 0.018, 0.047);
+    const padOutline = perimeter(pad);
+    const padWidth = s.back.pw / 0.205, padHeight = s.back.ph / 0.385;
+    function padEdge(x, y) {
+      const v = y / s.back.ph;
+      return 0.048 * Math.exp(-((v - 0.36) ** 2) / 0.054) - 0.029 * v - 0.018 * (1 - v) ** 6
+        + 0.10 * (Math.abs(x) - 0.104);
+    }
+    function padFront(x, y, r) { return padEdge(x, y) + 0.029 * Math.sqrt(1 - r * r); }
+    function padRear(x, y, r) {
+      const offset = (y / s.back.ph - 0.39) / 0.24;
+      const lumbarShell = 0.016 * Math.exp(-(offset ** 2));
+      return padEdge(x, y) - (0.019 + lumbarShell) * Math.sqrt(1 - r * r);
+    }
+    // Find the mould's radius at a point between the centre and its perimeter.
+    // This lets the hidden front of each mount follow the actual shell curve.
+    function radiusAt(x, y, center, outline) {
+      const dx = x - center.x, dy = y - center.y;
+      for (let i = 0; i < outline.length; i++) {
+        const a = outline[i], b = outline[(i + 1) % outline.length];
+        const ex = b.x - a.x, ey = b.y - a.y;
+        const area = (a.x - center.x) * ey - (a.y - center.y) * ex;
+        if (area <= 0) continue;
+        const radius = (dx * ey - dy * ex) / area;
+        const along = ((a.x - center.x) * dy - (a.y - center.y) * dx) / area;
+        if (along >= -1e-6 && along <= radius + 1e-6) return Math.min(1, radius);
+      }
+      return 0;
+    }
+    d2500Fabric(m.back, 4.5, 8.2);
+    for (const side of [-1, 1]) {
+      const outline = padOutline.map(p => new THREE.Vector2(side * p.x * padWidth, p.y * padHeight));
+      if (side < 0) outline.reverse();
+      const center = new THREE.Vector2(side * 0.103 * padWidth, 0.176 * padHeight);
+      mould(back, outline, center, padFront, m.back, 'D2500 convex textile back pad');
+      mould(back, outline, center, padRear, rearShell, 'D2500 contoured rear shell', true);
+      const seam = outline.map(p => {
+        const q = center.clone().lerp(p, 0.986);
+        return V(q.x, q.y, padRear(q.x, q.y, 0.986) - 0.0005);
+      });
+      const stitch = add(back, tube(seam, 0.0012, stitching, true, 160), 'D2500 back upholstery welt');
+      stitch.castShadow = false;
+      const mount = box(0.046, 0.112, 0.023, mountFinish, 0.005);
+      const position = mount.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        const x = side * 0.137 + position.getX(i), y = 0.138 + position.getY(i);
+        const front = padRear(x, y, radiusAt(x, y, center, outline)) + 0.003;
+        const t = position.getZ(i) / 0.023 + 0.5;
+        position.setXYZ(i, x, y, THREE.MathUtils.lerp(adjusterZ + 0.001, front, t));
+      }
+      mount.geometry.computeVertexNormals();
+      add(back, mount, 'D2500 curved shell mount');
+    }
+
+    const spinePath = [V(0, seatY - 0.105, -0.076), V(0, seatY - 0.115, backZ - 0.021),
+      V(0, seatY - 0.084, backZ - 0.074), V(0, backY + 0.095, backZ + adjusterZ - 0.003),
+      V(0, backY + 0.155, backZ + adjusterZ - 0.001), V(0, backY + 0.234, backZ - 0.061)];
+    add(group, support(spinePath, () => 0.046, () => 0.022, bracketFinish), 'D2500 bent rear load support');
+    const plate = new THREE.Shape();
+    plate.moveTo(-0.168, 0.117);
+    plate.quadraticCurveTo(-0.189, 0.120, -0.187, 0.151);
+    plate.quadraticCurveTo(-0.190, 0.181, -0.168, 0.181);
+    plate.bezierCurveTo(-0.100, 0.179, -0.036, 0.195, 0, 0.190);
+    plate.bezierCurveTo(0.042, 0.194, 0.106, 0.179, 0.168, 0.181);
+    plate.quadraticCurveTo(0.191, 0.182, 0.187, 0.151);
+    plate.quadraticCurveTo(0.188, 0.120, 0.162, 0.117);
+    plate.bezierCurveTo(0.080, 0.108, 0.041, 0.126, 0.034, 0.094);
+    plate.bezierCurveTo(0.028, 0.062, -0.028, 0.062, -0.034, 0.094);
+    plate.bezierCurveTo(-0.044, 0.126, -0.086, 0.110, -0.168, 0.117);
+    add(back, extrude(plate, 0.013, 0.003, bracketFinish), 'D2500 rear adjustment plate', 0, 0, adjusterZ);
+    for (const [x, y, radius] of [[-0.148, 0.149, 0.023], [0, 0.112, 0.028], [0.148, 0.149, 0.023]]) {
+      const collar = add(back, cyl(radius + 0.003, radius + 0.003, 0.005, edgeFinish, 48), 'D2500 adjustment knob collar', x, y, adjusterZ - 0.010);
+      collar.rotation.x = Math.PI / 2;
+      const knob = add(back, cyl(radius * 0.94, radius * 0.81, 0.013, m.dark, 48), 'D2500 rear adjustment knob', x, y, adjusterZ - 0.017);
+      knob.rotation.x = -Math.PI / 2;
+    }
+
+    const headY = backY + s.back.ph + s.headGap + s.headH / 2;
+    const headZ = backZ - 0.049;
+    const head = new THREE.Group();
+    head.name = 'D2500 flexible head cushion';
+    head.position.set(0, headY, headZ);
+    group.add(head);
+    const headShape = new THREE.Shape();
+    const hw = s.headW / 2, hh = s.headH / 2;
+    headShape.moveTo(-hw * 0.68, hh);
+    headShape.bezierCurveTo(-hw * 0.94, hh, -hw * 0.99, hh * 0.55, -hw, -hh * 0.18);
+    headShape.bezierCurveTo(-hw * 1.02, -hh * 0.78, -hw * 0.83, -hh, 0, -hh);
+    headShape.bezierCurveTo(hw * 0.83, -hh, hw * 1.02, -hh * 0.78, hw, -hh * 0.18);
+    headShape.bezierCurveTo(hw * 0.99, hh * 0.55, hw * 0.94, hh, hw * 0.68, hh);
+    headShape.bezierCurveTo(hw * 0.34, hh * 1.04, -hw * 0.34, hh * 1.04, -hw * 0.68, hh);
+    const headOutline = perimeter(headShape), origin = new THREE.Vector2();
+    function headEdge(x, y) { return 0.019 * (y / hh) ** 2 + 0.009 * (x / hw) ** 2; }
+    mould(head, headOutline, origin, (x, y, r) => headEdge(x, y) + 0.026 * Math.sqrt(1 - r * r), leather, 'D2500 leather headrest face');
+    mould(head, headOutline, origin, (x, y, r) => headEdge(x, y) - 0.038 * Math.sqrt(1 - r * r), rearShell, 'D2500 headrest back shell', true);
+    const headWelt = headOutline.map(p => V(0.979 * p.x, 0.979 * p.y, headEdge(p.x, p.y) - 0.008));
+    add(head, tube(headWelt, 0.0012, stitching, true, 144), 'D2500 headrest welt').castShadow = false;
+    const neckPath = [V(0, backY + 0.170, backZ - 0.064), V(0, backY + 0.267, backZ - 0.089),
+      V(0, backY + 0.345, headZ - 0.058), V(0, headY - 0.025, headZ - 0.078), V(0, headY + 0.019, headZ - 0.039)];
+    add(group, support(neckPath, t => THREE.MathUtils.lerp(0.028, 0.043, t), () => 0.017, m.frame), 'D2500 curved headrest spine');
+    add(group, box(0.052, 0.043, 0.019, rearShell, 0.006), 'D2500 headrest hinge', 0, headY, headZ - 0.037);
+
+    const cushion = new THREE.Group();
+    cushion.rotation.x = -Math.PI / 2;
+    cushion.position.set(0, seatY - 0.037, 0.012);
+    group.add(cushion);
+    const seatShape = new THREE.Shape();
+    const sx = s.seatW / 2, sd = s.seatD / 2;
+    seatShape.moveTo(0, -sd);
+    seatShape.bezierCurveTo(sx * 0.76, -sd, sx, -sd * 0.99, sx, -sd * 0.55);
+    seatShape.bezierCurveTo(sx * 1.02, -sd * 0.03, sx * 0.95, sd * 0.61, sx * 0.76, sd * 0.84);
+    seatShape.bezierCurveTo(sx * 0.54, sd * 1.05, -sx * 0.54, sd * 1.05, -sx * 0.76, sd * 0.84);
+    seatShape.bezierCurveTo(-sx * 0.95, sd * 0.61, -sx * 1.02, -sd * 0.03, -sx, -sd * 0.55);
+    seatShape.bezierCurveTo(-sx, -sd * 0.99, -sx * 0.76, -sd, 0, -sd);
+    const seatOutline = perimeter(seatShape, 144);
+    d2500Fabric(m.seat, 9.2, 9.0);
+    // Keep the cushion thick close to its front edge, with a tighter roll into the welt.
+    const seatRoll = r => Math.sqrt(1 - r ** 7);
+    mould(cushion, seatOutline, origin, (x, y, r) => 0.039 * seatRoll(r) - 0.004 * Math.exp(-12 * r * r), m.seat, 'D2500 waterfall seat top');
+    mould(cushion, seatOutline, origin, (x, y, r) => -0.034 * seatRoll(r), m.seat, 'D2500 curved upholstered seat underside', true);
+    const seatPan = add(group, box(s.seatW * 0.83, 0.018, s.seatD * 0.86, rearShell, 0.008), 'D2500 seat backing pan', 0, seatY - 0.071, 0.003);
+    add(group, box(0.145, 0.018, 0.286, bracketFinish, 0.004), 'D2500 longitudinal slide plate', 0, seatY - 0.083, 0.026);
+    for (const side of [-1, 1]) add(group, box(0.021, 0.017, 0.255, m.dark, 0.004), 'D2500 seat slide guide', side * 0.054, seatY - 0.095, 0.051);
+
+    const armY = seatY + 0.148;
+    const armPad = new THREE.Shape();
+    armPad.moveTo(-0.027, -0.103);
+    armPad.bezierCurveTo(0.025, -0.115, 0.045, -0.096, 0.044, -0.061);
+    armPad.lineTo(0.041, 0.066);
+    armPad.bezierCurveTo(0.040, 0.104, 0.026, 0.114, -0.017, 0.109);
+    armPad.bezierCurveTo(-0.044, 0.106, -0.046, 0.093, -0.045, 0.061);
+    armPad.lineTo(-0.043, -0.065);
+    armPad.quadraticCurveTo(-0.043, -0.094, -0.027, -0.103);
+    for (const side of [-1, 1]) {
+      // The short L-foot seats on a flange tucked inside the cushion edge.
+      const flangeX = sx * 0.79;
+      const flangeZ = -sd * 0.39;
+      add(seatPan, box(0.088, 0.019, 0.086, bracketFinish, 0.006), 'D2500 arm-to-pan flange',
+        side * flangeX, -0.003, flangeZ - seatPan.position.z);
+      const armPath = [V(side * (flangeX - 0.025), seatY - 0.073, flangeZ), V(side * 0.224, seatY - 0.072, flangeZ),
+        V(side * 0.252, seatY - 0.062, flangeZ + 0.001), V(side * 0.270, seatY - 0.033, -0.085),
+        V(side * 0.278, armY - 0.024, -0.047), V(side * 0.282, armY - 0.006, -0.045)];
+      add(group, support(armPath, t => 0.026 + 0.010 * t ** 7, () => 0.039, m.arm, true), 'D2500 tapered arm upright and return');
+      const collar = add(group, box(0.037, 0.068, 0.046, m.frame, 0.007), 'D2500 telescoping arm collar', side * 0.277, armY - 0.054, -0.056);
+      collar.rotation.x = 0.20;
+      add(group, box(0.007, 0.014, 0.024, m.armpad, 0.003), 'D2500 arm release button', side * 0.297, armY - 0.045, -0.048);
+      add(group, slab(armPad, 0.009, 0.004, m.armpad), 'D2500 thin padded arm top', side * 0.282, armY, -0.018);
+    }
+
+    const carriage = add(group, box(0.157, 0.039, 0.17, bracketFinish, 0.010), 'D2500 self-tension tilt housing', 0, seatY - 0.105, -0.018);
+    const controls = [
+      { name: 'seat slide', side: -1, pivotHeight: -0.102, pivotZ: 0.032, gripHeight: -0.109, gripZ: 0.065 },
+      { name: 'height lever', side: 1, pivotHeight: -0.110, pivotZ: 0.036, gripHeight: -0.119, gripZ: 0.064 },
+      { name: 'tilt lock', side: 1, pivotHeight: -0.101, pivotZ: -0.066, gripHeight: -0.114, gripZ: -0.082 }
+    ];
+    for (const control of controls) {
+      const { name, side, pivotHeight, pivotZ, gripHeight, gripZ } = control;
+      const pivot = add(carriage, cyl(0.012, 0.012, 0.029, m.dark, 36), `D2500 ${name} pivot`,
+        side * 0.076, seatY + pivotHeight - carriage.position.y, pivotZ - carriage.position.z);
+      pivot.rotation.z = Math.PI / 2;
+      const gripY = seatY + gripHeight;
+      add(group, tube([V(side * 0.074, seatY + pivotHeight, pivotZ), V(side * 0.131, gripY + 0.004, gripZ - 0.010),
+        V(side * 0.174, gripY, gripZ), V(side * 0.210, gripY, gripZ)], 0.0045, m.dark), `D2500 ${name} shaft`);
+      const grip = add(group, box(0.064, 0.010, 0.025, m.armpad, 0.004), `D2500 ${name} grip`, side * 0.205, gripY, gripZ);
+      grip.rotation.y = side * 0.13;
+    }
+
+    const hubY = 0.190, baseRadius = 0.309;
+    add(group, cyl(0.031, 0.041, 0.057, m.base, 48), 'D2500 central base hub', 0, hubY - 0.018, 0);
+    for (let i = 0; i < 5; i++) {
+      const spoke = new THREE.Group(), angle = i * Math.PI * 2 / 5;
+      spoke.rotation.y = angle;
+      group.add(spoke);
+      const profile = new THREE.Shape();
+      profile.moveTo(0.027, hubY);
+      profile.quadraticCurveTo(0.053, hubY + 0.005, 0.079, hubY - 0.004);
+      profile.lineTo(baseRadius, 0.093);
+      profile.lineTo(baseRadius, 0.063);
+      profile.lineTo(baseRadius - 0.024, 0.067);
+      profile.lineTo(0.037, 0.137);
+      profile.closePath();
+      const leg = extrude(profile, 0.032, 0.003, m.base);
+      leg.rotation.y = -Math.PI / 2;
+      add(spoke, leg, 'D2500 tapered base spoke');
+      add(spoke, box(0.028, 0.036, 0.040, m.dark, 0.007), 'D2500 caster swivel fork', 0, 0.053, baseRadius - 0.005);
+      for (const side of [-1, 1]) {
+        const wheel = add(spoke, cyl(0.029, 0.029, 0.015, m.rubber, 48), 'D2500 caster tyre', side * 0.012, 0.029, baseRadius);
+        wheel.rotation.z = Math.PI / 2;
+        const rim = add(spoke, cyl(0.0255, 0.0255, 0.003, edgeFinish, 48), 'D2500 caster rim', side * 0.019, 0.029, baseRadius);
+        rim.rotation.z = Math.PI / 2;
+        const cap = add(spoke, cyl(0.020, 0.020, 0.002, m.base, 48), 'D2500 caster hub cap', side * 0.021, 0.029, baseRadius);
+        cap.rotation.z = Math.PI / 2;
+      }
+      if (i === 1) anchor(spoke, A, 'caster', V(0.022, 0.045, baseRadius), V(1, 0.5, 0.3));
+    }
+    add(group, cyl(0.021, 0.023, 0.061, m.base, 48), 'D2500 gas cylinder sleeve', 0, 0.216, 0);
+    const socketY = carriage.position.y - 0.019;
+    add(carriage, cyl(0.018, 0.015, 0.023, bracketFinish, 48), 'D2500 gas piston socket', 0, socketY - carriage.position.y, -carriage.position.z);
+    const columnTop = socketY + 0.004;
+    add(group, cyl(0.012, 0.012, columnTop - 0.24, m.chrome, 48), 'D2500 exposed gas piston', 0, (columnTop + 0.24) / 2, 0);
+    anchor(group, A, 'headrest', V(0.045, headY + 0.010, headZ + 0.036), V(0.15, 0.1, 1));
+    anchor(back, A, 'dualback', V(-0.11, 0.245, 0.063), V(0, 0.1, 1));
+    anchor(group, A, 'mech', V(0.211, seatY - 0.118, 0.088), V(0.5, 0, 1));
+    anchor(group, A, 'arm', V(0.283, armY + 0.011, 0.008), V(0.5, 1, 0.3));
+    anchor(group, A, 'seatfront', V(-0.095, seatY - 0.052, sd + 0.013), V(0, -0.1, 1));
+    anchor(group, A, 'seat', V(0.105, seatY - 0.002, 0.113), V(0, 1, 0.4));
+    return { group, A };
   }
 
   function buildFloorChair(s,c) {

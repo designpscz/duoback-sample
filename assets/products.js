@@ -56,8 +56,8 @@ window.PRICE_DATE = '12.08';
       orig: 379800, price: 306000, best: 276000, img: 'shop1_eabe377f6a9531e4369a01e3bdb28d19.jpg', pno: 12768,
       options: [
         // 공식 색상: 블랙 / 딥블루 (프레임·팔걸이·베이스·인조가죽 헤드레스트는 둘 다 블랙)
-        { name: '블랙', sw: '#2a2a2a', c: { frame: '#2c2d2f', back: '#2f3034', seat: '#2b2c30', head: '#26272a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } },
-        { name: '딥블루', sw: '#2b3d60', c: { frame: '#2c2d2f', back: '#3a4a68', seat: '#364563', head: '#26272a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } }
+        { name: '블랙', sw: '#2a2a2a', c: { frame: '#2c2d2f', back: '#41424c', seat: '#41424b', head: '#33343a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } },
+        { name: '딥블루', sw: '#2b3d60', c: { frame: '#2c2d2f', back: '#3c4d6d', seat: '#394967', head: '#33343a', base: '#2c2d2f', arm: '#2c2d2f', armpad: '#1f2022' } }
       ],
       spec: chair({ family: 'classic', seatW: 0.5, seatD: 0.47, backOffset: 0.045, back: { type: 'dual', pw: 0.205, ph: 0.385 }, headrest: 'cushion', headW: 0.255, headH: 0.125, headGap: 0.065 }),
       points: [
