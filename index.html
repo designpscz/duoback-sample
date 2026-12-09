@@ -176,6 +176,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const PRODUCTS = window.PRODUCTS;
 const $ = (s, r = document) => r.querySelector(s);
@@ -528,11 +529,18 @@ function loadScript(src) {
     document.head.appendChild(el);
   });
 }
+// Draco로 압축된 GLB(Q1)도 읽을 수 있게 디코더를 붙인다. 디코더는 three와 같은 CDN 버전에서 받는다.
+let _gltfLoader = null;
+function gltfLoader() {
+  if (_gltfLoader) return _gltfLoader;
+  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  return (_gltfLoader = new GLTFLoader().setDRACOLoader(draco));
+}
 function loadGLB(name, script) {
   return (glbJobs[name] ||= (window[name] ? Promise.resolve() : loadScript(script)).then(() => {
     const bin = atob(window[name]), buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    return new GLTFLoader().parseAsync(buf.buffer, '');
+    return gltfLoader().parseAsync(buf.buffer, '');
   }).then((gltf) => {
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -557,6 +565,8 @@ function splitFaces(geo, axis) {
   geo.clearGroups(); geo.addGroup(0, face.length, 0); geo.addGroup(face.length, edge.length, 1);
   geo.userData.split = axis;
 }
+// GLTFLoader는 노드 이름의 공백을 _로 바꾸고 . 등을 지운다. 원래 이름으로 적은 부품 이름을 같은 규칙으로 맞춘다.
+const glbName = (name) => THREE.PropertyBinding.sanitizeNodeName(name);
 function buildGLB(s, c) {
   const g = new THREE.Group(), A = {};
   const root = glbCache[s.glb].clone(true);
@@ -573,6 +583,8 @@ function buildGLB(s, c) {
     for (const [prefix, col] of Object.entries(s.glbTint || {})) if (n.startsWith(prefix)) o.material.color.set(col);
     // c.recolor: 재질 이름별로 색만 바꾼다 (예: 블랙 바디)
     if (c.recolor?.[n]) o.material.color.set(c.recolor[n]);
+    // c.parts: [[부품 이름 앞부분…], 색] 목록. 같은 재질이어도 이 부품들만 색을 바꾼다 (예: Q1 화이트 프레임).
+    for (const [names, col] of c.parts || []) if (names.some((p) => o.name.startsWith(glbName(p)))) o.material.color.set(col);
     // c.replace: 재질 이름별로 텍스처 없는 단색 재질로 바꾼다 (예: 원목 상판 → 화이트 상판)
     if (c.replace?.[n]) o.material = std(c.replace[n], 0.6);
     // c.faces: 지정한 재질의 앞·뒷면만 다른 색으로 (예: 화이트 도어 + 원목 마구리).
@@ -586,7 +598,7 @@ function buildGLB(s, c) {
   });
   g.updateMatrixWorld(true);
   for (const [name, [part, f, n]] of Object.entries(s.glbAnchors || {})) {
-    const obj = g.getObjectByName(part); if (!obj) continue;
+    const obj = g.getObjectByName(part) || g.getObjectByName(glbName(part)); if (!obj) continue;
     const b = new THREE.Box3().setFromObject(obj, true);
     anchor(g, A, name, V(...f.map((k, i) => THREE.MathUtils.lerp(b.min.getComponent(i), b.max.getComponent(i), k))), V(...n));
   }

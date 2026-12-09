@@ -10,6 +10,14 @@ window.PRICE_DATE = '12.08';
 (function () {
   /* ---------- 공통 색상 프리셋 ---------- */
   const BLACK = { frame: '#2a2b2d', back: '#2a2c2f', seat: '#27292c', base: '#2c2d2f', arm: '#2a2b2d', armpad: '#1f2022' };
+  // Q1 블랙 GLB를 화이트 프레임(Q1W)으로: 등판 테두리·팔걸이·베이스·헤드레스트 지지대는 화이트,
+  // 메쉬 등판은 그레이, 헤드레스트는 밝은 회색. 메커니즘·가스실린더·캐스터는 블랙 그대로.
+  const Q1_WHITE = {
+    recolor: { 'Q1 black | physical open-knit back fabric': '#55555f', 'Q1 black | satin headrest upholstery': '#99989d' },
+    parts: [[['Back | flat rear perimeter frame', 'Back | lower support bow', 'Left | integrated J armrest', 'Right | integrated J armrest',
+      'Star base |', 'Headrest | slim cranked', 'Headrest | rear slide guide', 'Headrest | top slide-guide', 'Headrest | horizontal pitch pivot'], '#e6e5e0']]
+  };
+  const Q1_BLUE_SEAT = { 'Q1 black | graphite woven seat fabric': '#2f6db0' };
 
   const chair = (o) => Object.assign({ kind: 'chair', seatW: 0.5, seatD: 0.48, seatH: 0.47, base: 'star', arms: 't', headrest: null }, o);
   function studyChairColors(upholstery, piping) {
@@ -33,14 +41,26 @@ window.PRICE_DATE = '12.08';
       orig: 288000, price: 198000, best: 178000, img: '20261117/281d73e9a425c4580f1d94b278dbce63.jpg', pno: 13177,
       // 구매 옵션: 프레임 색상(화이트/블랙) × 좌판 색상(블랙/블루). 상세페이지 COLOR의 Q1W-블랙·Q1W-블루·Q1-블랙·Q1-블루.
       // 화이트 프레임은 그레이 메쉬 등판 + 밝은 회색 헤드레스트, 블랙 프레임은 블랙 메쉬 등판.
+      // 3D는 블랙 GLB 하나를 쓰고, 옵션별로 GLB 재질(recolor)·부품(parts) 색만 바꾼다.
+      // 나머지 c 값(frame·back…)은 GLB를 못 불러와 코드 모델로 그릴 때만 쓰인다.
       options: [
-        { name: '화이트 프레임 · 블랙 좌판', sw: '#585866', c: { frame: '#e6e5e0', back: '#555564', seat: '#555563', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0' } },
-        { name: '화이트 프레임 · 블루 좌판', sw: '#2f6db0', c: { frame: '#e6e5e0', back: '#555564', seat: '#2f6db0', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0' } },
+        { name: '화이트 프레임 · 블랙 좌판', sw: '#585866', c: { frame: '#e6e5e0', back: '#555564', seat: '#555563', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0', ...Q1_WHITE } },
+        { name: '화이트 프레임 · 블루 좌판', sw: '#2f6db0', c: { frame: '#e6e5e0', back: '#555564', seat: '#2f6db0', head: '#99989d', base: '#e6e5e0', arm: '#e6e5e0', armpad: '#e6e5e0', ...Q1_WHITE, recolor: { ...Q1_WHITE.recolor, ...Q1_BLUE_SEAT } } },
         { name: '블랙 프레임 · 블랙 좌판', sw: '#2a2c2f', c: { ...BLACK, seat: '#2d2f3a' } },
-        { name: '블랙 프레임 · 블루 좌판', sw: '#3a85c6', c: { ...BLACK, seat: '#3a85c6' } }
+        { name: '블랙 프레임 · 블루 좌판', sw: '#3a85c6', c: { ...BLACK, seat: '#3a85c6', recolor: Q1_BLUE_SEAT } }
       ],
       dims: { W: 665, D: 542, H: [1150, 1210], note: '제공 도면 기준 · 좌판 폭 487 · 좌면 높이 420 / 480 mm' },
-      spec: chair({ family: 'q', seatW: 0.51, seatD: 0.465, seatH: 0.49, back: { type: 'mesh', w: 0.435, h: 0.69, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.226, headH: 0.133, headGap: 0.019 }),
+      // 3D: Q1 블랙 GLB (Draco 압축, 단위 m). 로드 실패 시 아래 chair() 값으로 코드 모델을 그린다.
+      spec: { ...chair({ family: 'q', seatW: 0.51, seatD: 0.465, seatH: 0.49, back: { type: 'mesh', w: 0.435, h: 0.69, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.226, headH: 0.133, headGap: 0.019 }),
+        glb: 'Q1_BLACK_GLB', glbScript: 'assets/q1-black-glb.js', glbScale: 1,
+        // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
+        glbAnchors: {
+          headrest: ['Headrest | sculpted black front and wrapped sides', [0.5, 0.55, 1], [0, 0.2, 1]],
+          back: ['Back | real open-knit fabric mesh', [0.5, 0.62, 1], [0, 0, 1]],
+          mech: ['Synchro tilt | flattened ribbed paddle', [1, 0.5, 0.5], [1, -0.2, 0.6]],
+          arm: ['Right | integrated J armrest', [0.5, 1, 0.45], [0.6, 0.8, 0.4]],
+          caster: ['Caster 1 | urethane runner 1', [0.5, 0.5, 1], [0.2, 0.2, 1]]
+        } },
       points: [
         { at: 'headrest', t: '인조가죽 소재의 2D 헤드레스트', d: '체형에 따라 헤드레스트를 원하는 위치로 조정할 수 있습니다. 상/하 최대 50mm, 각도 최대 70도까지 조절됩니다.' },
         { at: 'back', t: '더블 라셀 메쉬 등판', d: '오래 앉아 있어도 쾌적함을 유지해주는 메쉬 소재의 등판으로, 2겹으로 직조돼 통기성과 내구성을 동시에 만족합니다.' },
