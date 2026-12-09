@@ -8,6 +8,7 @@
 <script src="../assets/q1-reference-parts.js"></script><script src="../assets/q1-fit-data.js"></script><script src="../assets/products.js"></script><script src="../assets/q1-model.js"></script><script src="../assets/chair-models.js"></script><script type="module">import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const PRODUCTS = window.PRODUCTS;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,7 +17,7 @@ const won = (n) => n.toLocaleString('ko-KR') + '원';
 const imgURL = (p) => window.DB_IMG + p.img;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, mode: '3d', deskH: null, tab: 'core' };
+const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, deskH: null, tab: 'core' };
 const cur = () => PRODUCTS.find((p) => p.id === state.id);
 
 /* =====================================================================
@@ -122,6 +123,15 @@ function buildDesk(s, c) {
   };
   const { W, D, H } = s, T = 0.025;
 
+  if (s.type === 'cabinet') {
+    // GLB를 못 불러왔을 때만 쓰는 단순 상자 모델
+    const body = box(W, H, D, m.frame, 0.006); body.position.y = H / 2; g.add(body);
+    anchor(g, A, 'door', V(-W * 0.25, H * 0.35, D / 2), V(0, 0, 1));
+    anchor(g, A, 'frame', V(W / 2 - 0.02, H * 0.85, D / 2), V(0.7, 0, 1));
+    anchor(g, A, 'handle', V(0.03, H * 0.55, D / 2), V(0, 0, 1));
+    return { group: g, A };
+  }
+
   if (s.type === 'side') {
     // LS1: independently tilting main leaf, level side leaf, two uprights,
     // flat feet and manual adjustment knobs. No wheels on the reference model.
@@ -179,12 +189,107 @@ function buildDesk(s, c) {
     for (const sx of [-1, 1]) { const a = box(0.018, 0.04, D - 0.07, m.frame, 0.004); a.position.set(sx * ix, lh - 0.02, 0); g.add(a); }
     anchor(g, A, 'leg', V(ix + 0.016, lh * 0.5, iz), V(1, 0, 0.8));
     anchor(g, A, 'foot', V(-ix, 0.02, iz + 0.018), V(-0.2, 0.4, 1));
+    // 상판 모서리 · 앞 엣지 · 상판 오른쪽 뒤 · 옆 프레임
+    anchor(g, A, 'corner', V(W / 2 - 0.012, H, D / 2 - 0.012), V(0.6, 0.6, 1));
+    anchor(g, A, 'edge', V(W * 0.12, H - T / 2, D / 2), V(0, 0, 1));
+    anchor(g, A, 'top2', V(W * 0.28, H + 0.002, -D * 0.22), V(0, 1, 0.2));
+    anchor(g, A, 'frame', V(-ix, lh * 0.88, iz + 0.016), V(0, 0, 1));
     if (s.tray) {
       const tr = box(W * 0.55, 0.012, 0.12, m.frame, 0.004); tr.position.set(0, lh - 0.12, -iz + 0.07); g.add(tr);
       const lipb = box(W * 0.55, 0.06, 0.008, m.frame, 0.003); lipb.position.set(0, lh - 0.093, -iz + 0.13); g.add(lipb);
       for (const sx of [-1, 1]) g.add(rod(V(sx * W * 0.26, lh - 0.12, -iz + 0.02), V(sx * W * 0.26, lh, -iz + 0.02), 0.005, m.frame));
       anchor(g, A, 'tray', V(W * 0.12, lh - 0.06, -iz + 0.14), V(0, -0.5, 1));
     }
+  }
+  return { group: g, A };
+}
+
+/* =====================================================================
+   4-1. 제품 빌더 — GLB 모델 (spec.glb 가 있는 제품)
+   ===================================================================== */
+const glbCache = {}, glbJobs = {}, glbFailed = {};
+// GLB 상판에는 UV가 없어서, 우드 옵션용으로 상판 면에 평면 UV를 만들어 준다.
+function planarUV(geo) {
+  if (geo.attributes.uv) return;
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox, pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+  const v0 = min.y + min.z, vr = (max.y + max.z - v0) || 1, ur = (max.x - min.x) || 1;
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (pos.getX(i) - min.x) / ur;
+    uv[i * 2 + 1] = (pos.getY(i) + pos.getZ(i) - v0) / vr;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+// GLB는 base64로 JS 파일에 들어 있다(file:// 로 열어도 fetch 없이 동작). 필요할 때 한 번만 붙인다.
+const ASSET_V = '__V__';
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const el = document.createElement('script');
+    el.src = `${src}?v=${ASSET_V}`; el.onload = ok; el.onerror = () => fail(new Error('스크립트 로드 실패: ' + src));
+    document.head.appendChild(el);
+  });
+}
+function loadGLB(name, script) {
+  return (glbJobs[name] ||= (window[name] ? Promise.resolve() : loadScript(script)).then(() => {
+    const bin = atob(window[name]), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return new GLTFLoader().parseAsync(buf.buffer, '');
+  }).then((gltf) => {
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.userData.shared = true;   // 캐시 원본과 공유하므로 모델 교체 때 버리지 않는다
+      if (o.material.name === '흰 상판') planarUV(o.geometry);
+    });
+    return (glbCache[name] = gltf.scene);
+  }));
+}
+// 면 방향으로 삼각형을 나눠 그룹을 만든다: 그룹 0 = 법선이 axis 쪽(앞·뒷면), 그룹 1 = 나머지(옆 마구리).
+// 재질이 하나일 때는 그룹이 무시되므로, 캐시와 공유하는 지오메트리에 한 번 해 둬도 다른 옵션에 영향이 없다.
+function splitFaces(geo, axis) {
+  if (geo.userData.split === axis) return;
+  const pos = geo.attributes.position, idx = geo.index ? [...geo.index.array] : [...Array(pos.count).keys()];
+  const a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), face = [], edge = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    a.fromBufferAttribute(pos, idx[i]); b.fromBufferAttribute(pos, idx[i + 1]); c.fromBufferAttribute(pos, idx[i + 2]);
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    (Math.abs(n[axis]) > 0.7 ? face : edge).push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  geo.setIndex([...face, ...edge]);
+  geo.clearGroups(); geo.addGroup(0, face.length, 0); geo.addGroup(face.length, edge.length, 1);
+  geo.userData.split = axis;
+}
+function buildGLB(s, c) {
+  const g = new THREE.Group(), A = {};
+  const root = glbCache[s.glb].clone(true);
+  root.scale.setScalar(s.glbScale || 1); g.add(root);
+  // 옵션 색이 있으면 SIDE-TABLE-700의 상판·프레임 재질을 바꾸고, 나머지는 GLB 원래 재질을 쓴다.
+  const top = c.top && (c.wood ? new THREE.MeshStandardMaterial({ map: woodTex(c.top), roughness: 0.55 }) : std(c.top, 0.6));
+  const frame = c.frame && std(c.frame, 0.5, 0.1);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    const n = o.material.name;
+    o.material = (n === '흰 상판' && top) || (n === '흰 분체도장 철제' && frame) || o.material.clone();
+    // spec.glbTint: 이름이 이 글자로 시작하는 재질의 색(텍스처에 곱해짐)을 제품 사진 톤에 맞춘다.
+    for (const [prefix, col] of Object.entries(s.glbTint || {})) if (n.startsWith(prefix)) o.material.color.set(col);
+    // c.recolor: 재질 이름별로 색만 바꾼다 (예: 블랙 바디)
+    if (c.recolor?.[n]) o.material.color.set(c.recolor[n]);
+    // c.replace: 재질 이름별로 텍스처 없는 단색 재질로 바꾼다 (예: 원목 상판 → 화이트 상판)
+    if (c.replace?.[n]) o.material = std(c.replace[n], 0.6);
+    // c.faces: 지정한 재질의 앞·뒷면만 다른 색으로 (예: 화이트 도어 + 원목 마구리).
+    // grain: true 면 원래 나뭇결 텍스처를 살리고 색만 곱한다 (예: 블랙 나뭇결 도어).
+    if (c.faces?.mats.includes(n)) {
+      splitFaces(o.geometry, c.faces.axis || 'z');
+      const face = c.faces.grain ? o.material.clone() : std(c.faces.color, 0.55);
+      if (c.faces.grain) face.color.set(c.faces.color);
+      o.material = [face, o.material];
+    }
+  });
+  g.updateMatrixWorld(true);
+  for (const [name, [part, f, n]] of Object.entries(s.glbAnchors || {})) {
+    const obj = g.getObjectByName(part); if (!obj) continue;
+    const b = new THREE.Box3().setFromObject(obj, true);
+    anchor(g, A, name, V(...f.map((k, i) => THREE.MathUtils.lerp(b.min.getComponent(i), b.max.getComponent(i), k))), V(...n));
   }
   return { group: g, A };
 }

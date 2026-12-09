@@ -20,15 +20,19 @@
         "images/q1-mechanism-detail.png",
         "images/q1-caster-detail.png",
         "images/q1-front-dimensions.png",
-        "images/q1-side-dimensions.png"
+        "images/q1-side-dimensions.png",
+        "images/q1-full-product-detail-reference.png",
+        "images/q1-underseat-lifestyle-reference.png",
+        "images/q1-side-lifestyle-reference.png"
       ],
       "geometrySources": {
         "base": "Recentered and resized AR base moulding only",
         "head": "Custom crescent section and front outline from the Q1 photographs; no Q1 Supreme head used",
-        "arms": "Continuous, smoothly tessellated one-piece Q1 arm profile",
+        "arms": "The one-piece arm curves inward to meet a dark flange beneath the rear side of the seat pan. The concealed bracket and bolt dimensions are inferred from the photographs.",
         "seat": "487 x 485mm cushion, recessed pan, woven upper/side panels and perimeter seam",
-        "hardware": "Tension bellows, fluted knob, ribbed lock lever, paddle, mounting screws and rear dial",
-        "casters": "Custom twin tyres, grey annular rims, dark hubcaps and swivel forks"
+        "hardware": "Folded steel side plates and socket screws, round locking pivot cover, continuous 16-fold rubber boot, swept spoon paddle with shallow moulded mark, tilt-tension saddle, six bellows folds, fluted handwheel and upturned height lever",
+        "casters": "Custom twin tyres, grey annular rims, dark hubcaps and swivel forks",
+        "gasLift": "Photo-refined shorter outer cover and longer dark-metal exposed piston; fine dimensions inferred from photographs"
       },
       "arSource": "https://cylinder.archisketch.com/?id=YPEwIIA9BED00399D9C40F5&mode=3d",
       "fit": "Provided dimensions fixed; tools/calibrate-q1-cameras.cjs changes only the photo camera. Fine section dimensions without callouts are photo estimates.",
@@ -47,7 +51,8 @@
           480
         ],
         "armRise": 200
-      }
+      },
+      "detailCheckedAt": "2026-12-09"
     },
     "d2500g": {
       "url": "https://duoback.co.kr/product/detail.html?product_no=12768",

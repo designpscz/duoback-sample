@@ -16,6 +16,7 @@ const review = `<!doctype html><meta charset="utf-8"><title>3D 모델 검증</ti
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 ${helpers}
 const results = [], errors = [];
 let checked = 0;

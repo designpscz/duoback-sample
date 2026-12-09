@@ -20,6 +20,20 @@ window.createQ1Builder=function({THREE,V,box,cyl,rod,anchor,std,fab}){
  }
  function tube(points,r,mat,name,closed=false,segments=96){const o=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,closed,'centripetal'),segments,r,8,closed),mat,name);if(/seam|welt/.test(name)){o.castShadow=false;o.receiveShadow=false;}return o;}
  function torus(r,t,mat,name){return mesh(new THREE.TorusGeometry(r,t,8,48),mat,name);}
+ function fastener(g,p,n,m,r=.0055,name='Q1 recessed mounting fastener'){
+  const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),n);
+  for(const [radius,h,offset,mat,segments]of [[r+.0018,.0013,0,m.steel,40],[r,.0018,.0013,m.fastener,40],[r*.31,.00035,.0024,m.dark,6]]){
+   const o=cyl(radius,radius,h,mat,segments);o.quaternion.copy(q);o.position.copy(p).addScaledVector(n,offset);o.name=name;g.add(o);
+  }
+ }
+ function bellows(points,lengthFolds,mat,name){
+  const curve=new THREE.CatmullRomCurve3(points,false,'centripetal'),N=lengthFolds*16,M=24,frames=curve.computeFrenetFrames(N,false),p=[],uv=[],idx=[];
+  for(let j=0;j<=N;j++){
+   const t=j/N,c=curve.getPointAt(t),fade=smooth(0,.04,t)*smooth(1,.96,t),r=.0064+.0026*fade*Math.pow(.5-.5*Math.cos(t*lengthFolds*Math.PI*2),.65);
+   for(let i=0;i<=M;i++){const a=i/M*Math.PI*2,v=c.clone().addScaledVector(frames.normals[j],Math.cos(a)*r).addScaledVector(frames.binormals[j],Math.sin(a)*r);p.push(v.x,v.y,v.z);uv.push(i/M,t);if(i<M&&j<N){const k=j*(M+1)+i;idx.push(k,k+M+1,k+1,k+1,k+M+1,k+M+2);}}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return mesh(geo,mat,name);
+ }
  function refineSurface(source){
   const a=source.attributes.position,out=[];
   function split(p,q,r,depth=0){const edges=[p.distanceToSquared(q),q.distanceToSquared(r),r.distanceToSquared(p)],longest=Math.max(...edges);if(longest<.0004||depth===9){for(const v of [p,q,r])out.push(v.x,v.y,v.z);return;}const k=edges.indexOf(longest);if(k===0){const m=p.clone().lerp(q,.5);split(p,m,r,depth+1);split(m,q,r,depth+1);}else if(k===1){const m=q.clone().lerp(r,.5);split(p,q,m,depth+1);split(p,m,r,depth+1);}else{const m=r.clone().lerp(p,.5);split(p,q,m,depth+1);split(m,q,r,depth+1);}}
@@ -66,17 +80,46 @@ window.createQ1Builder=function({THREE,V,box,cyl,rod,anchor,std,fab}){
   const perimeter=[];for(let i=0;i<=N;i++)perimeter.push([-1+i/N*2,0]);for(let j=1;j<=M;j++)perimeter.push([1,j/M]);for(let i=N-1;i>=0;i--)perimeter.push([-1+i/N*2,1]);for(let j=M-1;j>0;j--)perimeter.push([-1,j/M]);
   g.add(loft([perimeter.map(([u,v])=>p(u,v,true)),perimeter.map(([u,v])=>p(u,v,false))],rear,'Q1 headrest upholstered edge',false));g.add(tube(perimeter.map(([u,v])=>p(u,v,true).add(V(0,0,.0018))),.0008,rear,'Q1 headrest perimeter welt',true,240));return g;
  }
- function arm(side,sh,mat,dark){
+ function arm(side,sh,pan,m){
   const g=new THREE.Group();g.name='Q1 one-piece arm '+side;g.position.y=-.0035;const shape=new THREE.Shape();
-  shape.moveTo(.193,sh+.200);shape.lineTo(-.063,sh+.200);shape.bezierCurveTo(-.096,sh+.2,-.109,sh+.19,-.116,sh+.16);shape.lineTo(-.183,sh-.024);shape.bezierCurveTo(-.197,sh-.062,-.18,sh-.074,-.151,sh-.074);shape.lineTo(.018,sh-.074);shape.lineTo(.018,sh-.043);shape.lineTo(-.126,sh-.043);shape.bezierCurveTo(-.146,sh-.043,-.151,sh-.031,-.145,sh-.011);shape.lineTo(-.078,sh+.15);shape.bezierCurveTo(-.07,sh+.18,-.059,sh+.185,-.038,sh+.185);shape.lineTo(.187,sh+.185);shape.bezierCurveTo(.2,sh+.185,.203,sh+.193,.193,sh+.200);shape.closePath();
+  const mountDepth=-.104;
+  const mountAcross=pan.geometry.boundingBox.max.x-.022;
+  shape.moveTo(.143,sh+.200);shape.lineTo(-.103,sh+.200);
+  shape.bezierCurveTo(-.136,sh+.200,-.149,sh+.190,-.153,sh+.160);
+  shape.lineTo(-.205,sh-.020);
+  shape.bezierCurveTo(-.216,sh-.057,-.201,sh-.068,-.179,sh-.068);
+  shape.lineTo(-.071,sh-.068);shape.quadraticCurveTo(-.065,sh-.068,-.065,sh-.061);
+  shape.lineTo(-.065,sh-.053);shape.quadraticCurveTo(-.065,sh-.047,-.071,sh-.047);
+  shape.lineTo(-.158,sh-.047);
+  shape.bezierCurveTo(-.175,sh-.047,-.180,sh-.034,-.175,sh-.012);
+  shape.lineTo(-.117,sh+.150);
+  shape.bezierCurveTo(-.110,sh+.180,-.099,sh+.185,-.078,sh+.185);
+  shape.lineTo(.137,sh+.190);
+  shape.bezierCurveTo(.150,sh+.190,.153,sh+.197,.143,sh+.200);shape.closePath();
   let geo=refineSurface(new THREE.ExtrudeGeometry(shape,{depth:.03,bevelEnabled:true,bevelSize:.0035,bevelThickness:.0035,bevelSegments:5,curveSegments:32}));const pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++){const z=pos.getX(i),y=pos.getY(i),u=(pos.getZ(i)-.015)/.037,pad=smooth(sh+.15,sh+.188,y),low=smooth(sh+.16,sh-.04,y);const center=THREE.MathUtils.lerp(.277,.2935,pad)-.009*low,width=THREE.MathUtils.lerp(.031,.078,pad);pos.setXYZ(i,side*(center+u*width),y-.04*smooth(sh+.05,sh-.02,y),z);}
+  for(let i=0;i<pos.count;i++){
+   const z=pos.getX(i),y=pos.getY(i),u=(pos.getZ(i)-.015)/.037,pad=smooth(sh+.15,sh+.188,y),low=smooth(sh+.16,sh-.04,y);
+   const returnInward=smooth(-.176,mountDepth-.012,z)*smooth(sh-.030,sh-.048,y);
+   const uprightAcross=THREE.MathUtils.lerp(.277,.2935,pad)-.009*low;
+   const center=THREE.MathUtils.lerp(uprightAcross,mountAcross,returnInward);
+   const padWidth=.078-.011*smooth(.035,.145,z);
+   const width=THREE.MathUtils.lerp(THREE.MathUtils.lerp(.031,padWidth,pad),.054,returnInward);
+   const postCenter=THREE.MathUtils.lerp(-.176,-.135,smooth(sh-.02,sh+.16,y)),dome=.0012*Math.max(0,1-Math.pow((z-postCenter)/.026,2))*(1-pad)*Math.sign(u)*smooth(.35,.5,Math.abs(u));
+   pos.setXYZ(i,side*(center+u*width+dome*(1-returnInward)),y-.04*smooth(sh+.05,sh-.02,y)+.006*returnInward,z);
+  }
   // Mapping (profile depth, height, extrusion) to (width, height, depth)
   // reverses the positive arm winding.
   if(side===1){for(let i=0;i<pos.count;i+=3)for(const attr of Object.values(geo.attributes))for(let k=0;k<attr.itemSize;k++){const a=(i+1)*attr.itemSize+k,b=(i+2)*attr.itemSize+k,t=attr.array[a];attr.array[a]=attr.array[b];attr.array[b]=t;}}
-  geo=weldNormals(geo);g.add(mesh(geo,mat,'Q1 continuous moulded L arm'));
-  const mount=box(.045,.014,.16,dark,.004);mount.position.set(side*.247,sh-.110,-.055);g.add(mount);
-  const bolt=cyl(.008,.008,.004,dark,32);bolt.rotation.z=Math.PI/2;bolt.position.set(side*.255,sh-.100,-.07);bolt.name='Q1 recessed arm mounting screw';g.add(bolt);return g;
+  geo=weldNormals(geo);g.add(mesh(geo,m.frame,'Q1 continuous moulded L arm'));
+
+  // The moulded foot sweeps inboard to a dark flange on the seat pan.
+  // The reference photos show the joint but hide the bolt pattern.
+  const flange=box(.053,.010,.060,m.steel,.003);
+  flange.name='Q1 seat-pan arm flange '+side;
+  flange.position.set(side*mountAcross,sh-.088-pan.position.y,mountDepth-.008-pan.position.z);
+  pan.add(flange);
+  fastener(g,V(side*mountAcross,sh-.105,mountDepth),V(0,-1,0),m,.0048,'Q1 underside arm fastener');
+  return g;
  }
  let baseGeometry;
  function baseMoulding(){if(baseGeometry)return baseGeometry.clone();const data=window.Q1_REFERENCE_PARTS?.base.find(p=>p.material===1);if(!data)return null;const decode=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(decode(data.position,Float32Array),3));geo.setAttribute('normal',new THREE.BufferAttribute(decode(data.normal,Float32Array),3));geo.setIndex(new THREE.BufferAttribute(decode(data.index,Uint32Array),1));const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,(p.getX(i)+.00145)*.94,p.getY(i), (p.getZ(i)-.05407)*.94);geo.computeVertexNormals();baseGeometry=geo;return geo.clone();}
@@ -93,34 +136,60 @@ window.createQ1Builder=function({THREE,V,box,cyl,rod,anchor,std,fab}){
  }
  function base(g,A,sh,m){const geo=baseMoulding();if(geo){const o=mesh(geo,m.base,'Q1 recentered moulded five-spoke base');o.rotation.y=Math.PI;g.add(o);}else{for(let i=0;i<5;i++){const a=i*2*Math.PI/5;g.add(rod(V(0,.163,0),V(Math.sin(a)*.302,.079,Math.cos(a)*.302),.018,m.base));}}
   for(let i=0;i<5;i++)g.add(caster(i*2*Math.PI/5,m,i));
-  const sleeve=cyl(.026,.029,.095,m.dark,48);sleeve.position.y=.218;g.add(sleeve);const collar=cyl(.028,.027,.008,m.dark,48);collar.position.y=.267;g.add(collar);
-  const top=sh-.093,gas=cyl(.014,.014,top-.269,m.chrome,48);gas.position.y=(top+.269)/2;g.add(gas);
+  const sleeve=cyl(.023,.0245,.064,m.dark,48);sleeve.position.y=.205;sleeve.name='Q1 short gas-lift cover';g.add(sleeve);
+  const collar=cyl(.025,.024,.005,m.dark,48);collar.position.y=.239;collar.name='Q1 gas-lift cover lip';g.add(collar);
+  const top=sh-.093,gas=cyl(.014,.014,top-.242,m.piston,48);gas.position.y=(top+.242)/2;gas.name='Q1 exposed gas-lift piston';g.add(gas);
   anchor(g,A,'caster',V(Math.sin(2*Math.PI/5)*.302,.035,Math.cos(2*Math.PI/5)*.302),V(1,.3,.3));anchor(g,A,'base',V(0,.15,.19),V(0,1,1));
  }
  function fluted(r,h,mat,name,n=18){const rings=[];for(const [scale,y]of [[.91,-h/2],[1,-h/2+.004],[1,h/2-.004],[.91,h/2]]){const ring=[];for(let i=0;i<144;i++){const a=i/144*Math.PI*2,rad=r*scale-.0012*(.5+.5*Math.cos(a*n));ring.push(V(Math.cos(a)*rad,y,Math.sin(a)*rad));}rings.push(ring.reverse());}return loft(rings,mat,name);}
  function hardware(g,A,sh,m){
-  const plate=box(.176,.021,.205,m.dark,.006);plate.name='Q1 pressed steel tilt housing';plate.position.set(0,sh-.090,-.012);g.add(plate);
-  for(const side of [-1,1]){const cheek=box(.012,.040,.12,m.dark,.005);cheek.position.set(side*.081,sh-.105,-.045);g.add(cheek);for(const z of [-.085,.0]){const screw=cyl(.007,.007,.003,m.wheel,24);screw.rotation.z=Math.PI/2;screw.position.set(side*.089,sh-.105,z);g.add(screw);}}
-  const knob=new THREE.Group();knob.name='Q1 tilt tension adjuster';knob.position.set(-.008,sh-.082,.128);knob.rotation.x=-.28;g.add(knob);
-  const stem=cyl(.018,.019,.030,m.dark,40);stem.position.y=-.018;knob.add(stem);
-  const gaiter=cyl(.024,.024,.042,m.dark,48);gaiter.position.y=-.051;knob.add(gaiter);
-  for(let i=0;i<6;i++){const r=torus(.025,.0028,m.dark,'Q1 tension bellows fold');r.rotation.x=Math.PI/2;r.position.y=-.033-i*.0065;knob.add(r);}
-  const grip=fluted(.0315,.058,m.dark,'Q1 fluted tension handwheel');grip.position.y=-.096;knob.add(grip);
-  const axle=cyl(.018,.018,.041,m.dark,40);axle.rotation.z=Math.PI/2;axle.position.set(.089,sh-.117,-.027);g.add(axle);
-  const points=[V(.10,sh-.117,-.025),V(.146,sh-.144,-.042),V(.195,sh-.18,-.079),V(.225,sh-.225,-.108)];g.add(tube(points,.004,m.dark,'Q1 bent tilt locking lever',false,48));
-  const axis=points[1].clone().sub(points[0]).normalize();for(let i=0;i<9;i++){const r=torus(.007,.002,m.dark,'Q1 lever rubber gaiter fold');r.quaternion.setFromUnitVectors(V(0,0,1),axis);r.position.copy(points[0]).lerp(points[1],i/10);g.add(r);}
-  const paddle=box(.043,.009,.024,m.dark,.004);paddle.position.set(.234,sh-.239,-.111);paddle.rotation.set(.2,.15,-.6);paddle.name='Q1 tapered lock lever paddle';g.add(paddle);
-  g.add(tube([V(-.055,sh-.099,.025),V(-.17,sh-.101,.035),V(-.22,sh-.093,.044)],.0036,m.dark,'Q1 height adjustment lever',false,32));const tab=box(.043,.011,.03,m.dark,.004);tab.position.set(-.221,sh-.091,.044);tab.rotation.z=.12;g.add(tab);
-  const rear=fluted(.022,.012,m.dark,'Q1 rear tilt stop dial',12);rear.position.set(0,sh-.103,-.224);g.add(rear);
-  anchor(g,A,'mech',V(.224,sh-.22,-.10),V(1,0,.5));
+  const assembly=new THREE.Group();assembly.name='Q1 under-seat mechanism';g.add(assembly);g=assembly;
+  const plate=box(.180,.012,.222,m.steel,.003);plate.name='Q1 pressed steel tilt housing';plate.position.set(0,sh-.087,-.009);g.add(plate);
+  // Folded side walls, rather than a solid rectangular block below the cushion.
+  for(const side of [-1,1]){
+   const shape=new THREE.Shape();shape.moveTo(.112,sh-.083);shape.lineTo(-.118,sh-.083);shape.lineTo(-.118,sh-.100);shape.lineTo(-.074,sh-.117);shape.lineTo(.038,sh-.118);shape.quadraticCurveTo(.054,sh-.116,.063,sh-.105);shape.lineTo(.112,sh-.105);shape.closePath();
+   const geo=new THREE.ExtrudeGeometry(shape,{depth:.003,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:3,curveSegments:12}),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){const z=p.getX(i),y=p.getY(i),x=p.getZ(i);p.setXYZ(i,side*(.084+x),y,z);}
+   if(side===1)for(let i=0;i<p.count;i+=3)for(const a of Object.values(geo.attributes))for(let k=0;k<a.itemSize;k++){const x=(i+1)*a.itemSize+k,y=(i+2)*a.itemSize+k,t=a.array[x];a.array[x]=a.array[y];a.array[y]=t;}
+   geo.computeVertexNormals();g.add(mesh(geo,m.steel,'Q1 folded tilt-housing side plate'));
+   for(const z of [-.075,.040])fastener(g,V(side*.089,sh-.098,z),V(side,0,0),m,.0045,'Q1 tilt-housing socket screw');
+   for(const z of [-.084,.078])fastener(g,V(side*.067,sh-.094,z),V(0,-1,0),m,.005,'Q1 seat-pan mounting screw');
+  }
+  const saddle=box(.078,.014,.060,m.steel,.004);saddle.position.set(-.008,sh-.097,.065);saddle.rotation.x=-.10;saddle.name='Q1 tension spring mounting saddle';g.add(saddle);
+  const knob=new THREE.Group();knob.name='Q1 tilt tension adjuster';knob.position.set(-.008,sh-.081,.065);knob.rotation.x=-.28;g.add(knob);
+  const stem=cyl(.016,.018,.027,m.steel,48);stem.position.y=-.014;stem.name='Q1 tension adjuster neck';knob.add(stem);
+  const gaiter=cyl(.0215,.0215,.036,m.gaiter,56);gaiter.position.y=-.047;knob.add(gaiter);
+  for(let i=0;i<6;i++){const r=torus(.022,.0022,m.gaiter,'Q1 tension bellows fold');r.rotation.x=Math.PI/2;r.position.y=-.030-i*.006;knob.add(r);}
+  const grip=fluted(.0295,.050,m.dark,'Q1 fluted tension handwheel',18);grip.position.y=-.087;knob.add(grip);
+  const endCap=cyl(.0265,.0265,.002,m.dark,64);endCap.position.y=-.112;knob.add(endCap);
+  const pivotBlock=box(.052,.041,.052,m.steel,.005);pivotBlock.position.set(.090,sh-.119,-.028);pivotBlock.name='Q1 locking-lever pivot bracket';g.add(pivotBlock);
+  const hood=cyl(.020,.020,.039,m.dark,56);hood.rotation.z=Math.PI/2;hood.position.set(.113,sh-.123,-.027);hood.name='Q1 locking-lever round pivot cover';g.add(hood);
+  fastener(g,V(.134,sh-.123,-.027),V(1,0,0),m,.004,'Q1 lever pivot centre screw');
+  const root=V(.130,sh-.139,-.034),bootEnd=V(.190,sh-.190,-.075),end=V(.226,sh-.235,-.105);
+  g.add(bellows([root,V(.155,sh-.156,-.046),V(.177,sh-.176,-.061),bootEnd],16,m.gaiter,'Q1 continuous corrugated lever boot'));
+  const collar=rod(root.clone().add(V(-.007,.004,.002)),root,.010,m.gaiter,32);collar.name='Q1 rubber boot root collar';g.add(collar);
+  const shaft=[bootEnd,V(.209,sh-.211,-.089),end];g.add(tube(shaft,.0034,m.steel,'Q1 exposed bent locking shaft',false,48));
+  const paddleGroup=new THREE.Group();paddleGroup.name='Q1 locking lever paddle assembly';
+  const outward=end.clone().sub(shaft[1]).normalize();paddleGroup.position.copy(end).addScaledVector(outward,.021);paddleGroup.quaternion.setFromUnitVectors(V(0,1,0),outward.clone().negate());paddleGroup.rotateY(.18);g.add(paddleGroup);
+  const leaf=new THREE.Shape();leaf.moveTo(-.0035,.029);leaf.quadraticCurveTo(-.005,.020,-.011,.009);leaf.bezierCurveTo(-.017,-.003,-.017,-.017,-.011,-.025);leaf.quadraticCurveTo(-.003,-.032,.008,-.025);leaf.bezierCurveTo(.016,-.019,.014,-.005,.009,.008);leaf.quadraticCurveTo(.004,.021,.0035,.029);leaf.closePath();
+  paddleGroup.add(mesh(new THREE.ExtrudeGeometry(leaf,{depth:.006,bevelEnabled:true,bevelSize:.0016,bevelThickness:.0016,bevelSegments:5,curveSegments:24}),m.dark,'Q1 swept spoon-shaped locking paddle'));
+  // Very shallow moulded tilt symbol, visible only in the hardware close-up.
+  const icon=[];for(let i=0;i<=30;i++){const a=.35+i/30*5.1;icon.push(V(Math.cos(a)*.0045,Math.sin(a)*.0045-.008,.0079));}
+  const embossed=tube(icon,.00025,m.emboss,'Q1 moulded paddle tilt symbol',false,40);embossed.castShadow=false;paddleGroup.add(embossed);
+  g.add(tube([V(-.055,sh-.099,.025),V(-.172,sh-.101,.035),V(-.220,sh-.098,.055)],.0030,m.steel,'Q1 height adjustment lever',false,32));
+  const tab=box(.028,.006,.020,m.dark,.0025);tab.position.set(-.224,sh-.098,.055);tab.rotation.z=.18;tab.name='Q1 upturned height-lever thumb tab';g.add(tab);
+  const lip=box(.008,.010,.018,m.dark,.003);lip.position.set(-.238,sh-.094,.055);lip.rotation.z=.18;g.add(lip);
+  const rear=fluted(.021,.011,m.dark,'Q1 rear tilt stop dial',12);rear.position.set(0,sh-.102,-.224);g.add(rear);
+  anchor(g,A,'mech',paddleGroup.position.clone(),V(1,0,.5));
  }
  return function buildQ1(s,c){
   const group=new THREE.Group(),A={},sh=s.seatH;group.name='Q1 dimensioned model';
-  const m={frame:std(c.frame,.49),base:std(c.base,.53),dark:std('#232426',.75),rubber:std('#2b2d30',.94),wheel:std('#747779',.68),hub:std('#484a4d',.80),chrome:std('#a9abad',.25,.85)};
+  const m={frame:std(c.frame,.49),base:std(c.base,.53),dark:std('#232426',.75),steel:std('#2b2d30',.67,.24),piston:std('#3d3f41',.28,.72),gaiter:std('#252729',.94),fastener:std('#9a927e',.46,.65),emboss:std('#383a3c',.86),rubber:std('#2b2d30',.94),wheel:std('#747779',.68),hub:std('#484a4d',.80),chrome:std('#a9abad',.25,.85)};
   const baseGroup=new THREE.Group();baseGroup.name='Q1 base assembly';base(baseGroup,A,sh,m);
   group.add(baseGroup);baseGroup.rotation.y=s.baseRotation??.42;
   seat(group,s,c);
   const pan=box(s.seatW*.88,.015,s.seatD*.87,m.dark,.006);pan.position.set(0,sh-.079,-.01);pan.name='Q1 recessed seat pan';group.add(pan);
+  pan.geometry.computeBoundingBox();
   anchor(group,A,'seat',V(.1,sh-.004,.1),V(0,1,.3));
   const backGroup=back(s.back.w,s.back.h,cloth(c.back,2.6,3.7),std('#33343b',.89));backGroup.position.set(0,sh+s.backOffset,s.backZ);backGroup.rotation.x=-s.recline;group.add(backGroup);
   anchor(backGroup,A,'back',V(-.10,s.back.h*.65,.015),V(0,0,1));anchor(backGroup,A,'lumbar',V(.085,s.back.h*.30,.05),V(0,0,1));
@@ -135,7 +204,7 @@ window.createQ1Builder=function({THREE,V,box,cyl,rod,anchor,std,fab}){
   const pivot=cyl(.014,.014,.039,m.dark,40);pivot.rotation.z=Math.PI/2;pivot.position.set(0,hp.y-.008,hp.z-.008);pivot.name='Q1 headrest angle pivot';backGroup.add(pivot);
   for(const side of [-1,1]){const cap=cyl(.005,.005,.0025,m.wheel,32);cap.rotation.z=Math.PI/2;cap.position.copy(pivot.position).add(V(side*.021,0,0));backGroup.add(cap);}
   anchor(head,A,'headrest',V(.055,.012,.036),V(0,.15,1));
-  const arms=new THREE.Group();arms.name='Q1 curved arm assembly';for(const side of [-1,1])arms.add(arm(side,sh,m.frame,m.dark));group.add(arms);
+  const arms=new THREE.Group();arms.name='Q1 curved arm assembly';for(const side of [-1,1])arms.add(arm(side,sh,pan,m));group.add(arms);
   anchor(group,A,'arm',V(.294,sh+.20,.06),V(.3,1,.3));hardware(group,A,sh,m);
   group.userData.productFamily='q';group.userData.dimensions={overallWidth:.665,bodyDepth:.542,seatWidth:.487,seatDepth:.485,seatHeight:sh,height:s.overallH,armRise:.200};return {group,A};
  };
