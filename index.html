@@ -159,7 +159,7 @@
     </div>
 
     <div class="buy">
-      <div class="prow"><span>판매가</span><span class="date" id="pDate"></span></div>
+      <div class="prow"><span>판매가</span></div>
       <div class="price"><strong id="pNow"></strong><em id="pDisc"></em><del id="pOrig"></del></div>
       <p class="best" id="pBest"></p>
       <p class="popt" id="pOpt"></p>
@@ -1025,7 +1025,6 @@ function renderDetail() {
     ['주요 특징', p.feats.join('<br>')]
   ].map(([k, v]) => `<tr><th>${k}</th><td>${k === '주요 특징' ? v : esc(v)}</td></tr>`).join('');
 
-  $('#pDate').textContent = `${window.PRICE_DATE} 기준`;
   $('#pNow').textContent = won(p.price);
   $('#pDisc').textContent = Math.round((1 - p.price / p.orig) * 100) + '%';
   $('#pOrig').textContent = won(p.orig);
