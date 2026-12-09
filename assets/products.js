@@ -12,6 +12,17 @@ window.PRICE_DATE = '12.08';
   const BLACK = { frame: '#2a2b2d', back: '#2a2c2f', seat: '#27292c', base: '#2c2d2f', arm: '#2a2b2d', armpad: '#1f2022' };
 
   const chair = (o) => Object.assign({ kind: 'chair', seatW: 0.5, seatD: 0.48, seatH: 0.47, base: 'star', arms: 't', headrest: null }, o);
+  function studyChairColors(upholstery, piping) {
+    const frame = '#e9eae7';
+    return {
+      frame, base: frame, back: upholstery, seat: upholstery,
+      recolor: {
+        'Muted blue-grey | satin upholstery': upholstery,
+        'Tone-on-tone upholstery piping': piping,
+        'Warm ivory | powder-coated steel': frame
+      }
+    };
+  }
 
   window.PRODUCTS = [
     /* ===================== 의자 ===================== */
@@ -69,11 +80,22 @@ window.PRICE_DATE = '12.08';
       dims: { W: 540, D: 538, H: 812, note: '공식 상세페이지 기준' },
       options: [
         // 공식 색상: 마린블루 / 카라멜브라운 / 버블그레이 (인조가죽, 화이트 프레임)
-        { name: '마린블루', sw: '#5ab5ca', c: { frame: '#e9eae7', back: '#5ab5ca', seat: '#5ab5ca', base: '#e9eae7' } },
-        { name: '카라멜브라운', sw: '#d6793c', c: { frame: '#e9eae7', back: '#d6793c', seat: '#d6793c', base: '#e9eae7' } },
-        { name: '버블그레이', sw: '#959ea1', c: { frame: '#e9eae7', back: '#959ea1', seat: '#959ea1', base: '#e9eae7' } }
+        { name: '마린블루', sw: '#5ab5ca', c: studyChairColors('#5ab5ca', '#438f9f') },
+        { name: '카라멜브라운', sw: '#d6793c', c: studyChairColors('#d6793c', '#ad5e31') },
+        { name: '버블그레이', sw: '#959ea1', c: studyChairColors('#959ea1', '#747d80') }
       ],
-      spec: chair({ family: 'study', seatW: 0.45, seatD: 0.44, seatH: 0.45, base: 'sled', arms: null, back: { type: 'dual', pw: 0.18, ph: 0.34 } }),
+      spec: chair({
+        family: 'study', seatW: 0.45, seatD: 0.44, seatH: 0.45, base: 'sled', arms: null,
+        back: { type: 'dual', pw: 0.18, ph: 0.34 },
+        glb: 'SPLIT_BACK_CHAIR_GLB', glbScript: 'assets/split-back-chair-glb.js', glbScale: 0.1,
+        glbAnchors: {
+          seat: ['Waterfall_seat_|_upholstered_cushion', [0.36, 1, 0.57], [0, 1, 0.5]],
+          seatfront: ['Waterfall_seat_|_upholstered_cushion', [0.63, 0.45, 1], [0, 0.1, 1]],
+          dualback: ['Left_|_sculpted_back_cushion', [0.45, 0.60, 0.91], [0, 0, 1]],
+          base: ['Right_|_bent_sled_tube001', [0.93, 0.06, 0.72], [1, 0.2, 0.4]],
+          cover: ['Right_|_sculpted_back_cushion', [0.58, 0.36, 0.96], [0.2, 0, 1]]
+        }
+      }),
       points: [
         { at: 'seat', t: '두툼해진 쿠션으로 편안함을 더하다', d: '하이팩 좌판에서 쿠션형 좌판으로 디자인을 변경하여 좌판의 편의성과 기능성을 넓혔습니다.' },
         { at: 'seatfront', t: '간편한 좌판교체로 실용성을 더하다', d: '탈부착이 가능한 좌판으로 손쉽게 청소하고 관리할 수 있습니다.' },

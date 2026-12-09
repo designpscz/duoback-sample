@@ -66,9 +66,10 @@
       "url": "https://duoback.co.kr/product/detail.html?product_no=13239",
       "observed": [
         "two back cushions",
-        "chrome cantilever runners",
+        "powder-coated steel sled runners",
         "no arms or headrest"
-      ]
+      ],
+      "geometrySource": "GLB extracted from the user-supplied SPLIT-BACK-CHAIR_상세3D.html"
     },
     "db114": {
       "url": "https://duoback.co.kr/product/detail.html?product_no=13014",

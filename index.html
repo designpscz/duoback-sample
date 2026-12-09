@@ -520,7 +520,9 @@ function disposeModel() {
   scene.remove(model); model = null; hotspots = []; dimObjs = []; dimGroup = null;
 }
 
+let modelRequest = 0;
 function buildModel({ animate = false, refit = false } = {}) {
+  const request = ++modelRequest;
   const p = cur(), opt = p.options[state.opt];
   camera.fov = p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30;
   camera.updateProjectionMatrix();
@@ -534,14 +536,14 @@ function buildModel({ animate = false, refit = false } = {}) {
     loadGLB(spec.glb, spec.glbScript)
       .catch((err) => { console.warn('GLB 로드 실패, 코드 모델로 대체', err); glbFailed[spec.glb] = true; })
       .then(() => {
-        $('#loading').classList.add('done');
-        if (cur() !== p) return;
+        if (request !== modelRequest) return;
         buildModel({ animate, refit: true }); setView('home', 700);
       });
     return;
   }
-  const { group, A } = spec.kind === 'chair' ? buildChair(spec, opt.c) : useGLB ? buildGLB(spec, opt.c) : buildDesk(spec, opt.c);
+  const { group, A } = useGLB ? buildGLB(spec, opt.c) : spec.kind === 'chair' ? buildChair(spec, opt.c) : buildDesk(spec, opt.c);
   model = group; scene.add(model); model.updateMatrixWorld(true);
+  $('#loading').classList.add('done');
 
   bbox = new THREE.Box3().setFromObject(model, true);
   const size = bbox.getSize(V(0, 0, 0));
