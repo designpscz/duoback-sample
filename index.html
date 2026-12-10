@@ -63,8 +63,20 @@
         <div>
           <div class="stitle"><p class="eyebrow" id="sCol"></p><h3 id="sName"></h3></div>
         </div>
-        <span class="note">공식 제품 사진 기준 · 외형 재구성</span>
+        <div class="stage-actions">
+          <span class="note">제공된 3D 모델 기준 · 360° 재구성</span>
+          <button class="fs-btn" id="fsBtn" type="button" title="전체 화면" aria-label="3D 화면 전체 화면으로 보기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><path class="fs-out" d="M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5"/></svg>
+          </button>
+        </div>
       </div>
+
+      <!-- 전체 화면 오른쪽 패널: 색상 옵션 + (있으면) 높이·각도 슬라이더 -->
+      <div class="fs-side" id="fsSide">
+        <div class="fs-colors" id="fsColors" role="group" aria-label="색상 옵션"></div>
+        <div class="fs-sim" id="fsSim"></div>
+      </div>
+      <div class="fs-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>INTERACTIVE 3D</div>
 
       <div class="stage-bottom" id="stageBottom">
         <p class="hint">3D 제품을 자유롭게 돌려보세요.</p>
@@ -666,8 +678,73 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 60);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.8; controls.zoomSpeed = 0.9;
+// 조작감은 경동 스튜디오(model-viewer)와 맞춘다.
+// - 드래그한 만큼 목표 시점(camera)이 바로 정해진다: 화면 높이만큼 끌면 한 바퀴(rotateSpeed 1, model-viewer와 같은 비율).
+// - 실제로 그리는 카메라(viewCam)는 그 목표를 50ms 임계 감쇠 스프링으로 따라간다(model-viewer의 interpolation-decay 50).
+//   OrbitControls 관성(damping)과 달리 손을 떼면 미끄러지지 않고 멈추며, 프레임 속도와 상관없이 같은 느낌이다.
+// 시점 이동·포인트·휠 확대 등 기존 코드는 모두 camera(목표)를 움직이고, viewCam이 부드럽게 따라온다.
+controls.enableDamping = false; controls.rotateSpeed = 1; controls.zoomSpeed = 0.9;
 controls.addEventListener('start', () => { tween = null; closeHotspots(); });
+const viewCam = camera.clone();
+class Damper { // model-viewer의 Damper와 같은 식 (임계 감쇠 스프링, decay ms)
+  constructor(decay = 50) { this.v = 0; this.w = 1 / decay; }
+  update(x, goal, dt, norm) {
+    const w = this.w;
+    if (x === goal && this.v === 0) return goal;
+    const d = x - goal, a = this.v + w * d, o = d + dt * a, l = Math.exp(-w * dt), c = (a - w * o) * l, h = -w * (c + a * l);
+    if (Math.abs(c) < 2e-4 * w * Math.abs(norm) && h * d >= 0) { this.v = 0; return goal; }
+    this.v = c; return goal + o * l;
+  }
+}
+const view = { ready: false, last: 0, th: 0, ph: 0, r: 1, lf: 0, t: new THREE.Vector3(), d: { th: new Damper(), ph: new Damper(), r: new Damper(), lf: new Damper(), x: new Damper(), y: new Damper(), z: new Damper() } };
+const _gs = new THREE.Spherical(), _vs = new THREE.Spherical(), _go = new THREE.Vector3();
+function snapView() { view.ready = false; }
+
+// 휠 확대·축소: 경동(model-viewer)과 같은 계산.
+// - 휠 한 칸(deltaY 100)에 0.04 × 100 / 30 ≈ 0.133만큼 확대량이 바뀐다.
+// - 확대량만큼 화각을 log 단위로 좁히고(기본 화각 → 기본의 12/30), 거리도 같은 비율로 최소 거리까지 줄인다.
+//   model-viewer의 최소 거리(모델 반경 × 2.2)는 처음 거리(105%)의 약 60%라, 여기서는 맞춤 거리 × 0.6으로 둔다.
+//   (화각 2.5배 × 거리 1.75배 ≈ 처음 화면의 4.4배까지 확대. 제품·화면 비율이 달라도 같은 폭이다.)
+//   축소는 처음 맞춤 거리의 105%·기본 화각까지만 된다.
+// - 목표만 바로 바꾸고, 화면(viewCam)은 회전과 같은 50ms 스프링으로 따라간다.
+// 두 손가락 핀치 확대는 그대로 OrbitControls가 처리한다(거리만 바뀌고 역시 스프링으로 따라감).
+let baseFov = 30, zoomLogFov = Math.log(30);
+function setBaseFov(f) { baseFov = f; zoomLogFov = Math.log(f); camera.fov = f; camera.updateProjectionMatrix(); }
+wrap.addEventListener('wheel', (e) => {
+  e.preventDefault(); e.stopPropagation(); // OrbitControls 휠 확대 대신 이 계산을 쓴다
+  const i = e.deltaY * (e.deltaMode === 1 ? 18 : 1) * 0.04 / 30;
+  if (!i) return;
+  tween = null; closeHotspots();
+  const off = _go.copy(camera.position).sub(controls.target), r = off.length();
+  const fit = fitDistance(), minR = Math.min(r, fit * 0.6), maxR = Math.max(r, fit * 1.05);
+  const minLF = Math.log(baseFov * 12 / 30), maxLF = Math.log(baseFov);
+  const p = ((i > 0 ? maxR : minR) - r) / ((i > 0 ? maxLF : minLF) - zoomLogFov);
+  const nr = THREE.MathUtils.clamp(r + i * (isFinite(p) ? p : 2 * (maxR - minR)), minR, maxR);
+  zoomLogFov = THREE.MathUtils.clamp(zoomLogFov + i, minLF, maxLF);
+  camera.position.copy(controls.target).addScaledVector(off.normalize(), nr);
+  camera.fov = Math.exp(zoomLogFov); camera.updateProjectionMatrix();
+}, { capture: true, passive: false });
+function followCamera(now) {
+  _gs.setFromVector3(_go.copy(camera.position).sub(controls.target));
+  const dt = Math.min(100, Math.max(0, now - view.last)); view.last = now;
+  if (!view.ready) {
+    view.th = _gs.theta; view.ph = _gs.phi; view.r = _gs.radius; view.lf = Math.log(camera.fov); view.t.copy(controls.target);
+    Object.values(view.d).forEach((d) => (d.v = 0)); view.ready = true;
+  } else {
+    const gth = view.th + Math.atan2(Math.sin(_gs.theta - view.th), Math.cos(_gs.theta - view.th)); // ±180° 경계에서 반대로 돌지 않게
+    view.th = view.d.th.update(view.th, gth, dt, Math.PI);
+    view.ph = view.d.ph.update(view.ph, _gs.phi, dt, Math.PI);
+    view.r = view.d.r.update(view.r, _gs.radius, dt, _gs.radius);
+    view.lf = view.d.lf.update(view.lf, Math.log(camera.fov), dt, 1); // model-viewer처럼 화각도 log 단위로 따라간다
+    for (const k of ['x', 'y', 'z']) view.t[k] = view.d[k].update(view.t[k], controls.target[k], dt, radius);
+  }
+  viewCam.position.setFromSpherical(_vs.set(view.r, view.ph, view.th)).add(view.t);
+  viewCam.lookAt(view.t);
+  // 투영은 목표 카메라(화면비·하단 툴바만큼 올린 view offset)를 따르고 화각만 스프링 값을 쓴다.
+  viewCam.fov = Math.exp(view.lf); viewCam.aspect = camera.aspect;
+  viewCam.view = camera.view ? { ...camera.view } : null;
+  viewCam.updateProjectionMatrix();
+}
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0xe3e6e9, 0.55));
 const key = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -688,17 +765,21 @@ let model = null, hotspots = [], dimObjs = [], dimGroup = null, bbox = null, cen
 // 맞춤 거리도 툴바 위쪽 영역(viewH) 기준으로 잡는다. 확대해도 제품이 툴바와 덜 겹친다.
 let lift = 0, viewH = 1;
 function fitDistance() {
-  const vh = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * viewH);
-  const hh = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+  // 휠 확대는 화각도 좁히므로, 맞춤 거리는 늘 기본 화각(baseFov) 기준으로 잡는다.
+  const vh = Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * viewH);
+  const hh = Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * camera.aspect);
   return (radius / Math.sin(Math.min(vh, hh))) * 1.04;
 }
 function resize() {
   const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
-  const sb = $('#stageBottom');
-  const covered = sb ? wrap.getBoundingClientRect().bottom - sb.getBoundingClientRect().top : 0;
+  // 아래쪽을 가리는 UI만큼 모델을 올린다: 평소엔 툴바, 전체 화면 모바일엔 하단으로 내려온 오른쪽 패널.
+  // PC 전체 화면은 패널이 오른쪽 가운데에 있어 아래를 가리지 않으므로 모델을 정가운데에 둔다.
+  const wr = wrap.getBoundingClientRect();
+  const sb = [$('#stageBottom'), $('#fsSide')].find((e) => e.offsetParent && e.getBoundingClientRect().top - wr.top > h / 2);
+  const covered = sb ? wr.bottom - sb.getBoundingClientRect().top : 0;
   const free = Math.max(0, Math.min(covered, h * 0.3));
   // 툴바 위쪽 영역의 가운데(free/2)보다 화면 높이의 4%를 더 올린다.
-  lift = Math.round(free / 2 + h * 0.04);
+  lift = free ? Math.round(free / 2 + h * 0.04) : 0;
   viewH = (h - free) / h;
   renderer.setSize(w, h); labels.setSize(w, h);
   camera.aspect = w / h;
@@ -707,7 +788,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(wrap);
 new ResizeObserver(resize).observe($('#stageBottom'));
-
+new ResizeObserver(resize).observe($('#fsSide'));
 /* =====================================================================
    6. 모델 교체 · 치수 · 포인트
    ===================================================================== */
@@ -729,8 +810,7 @@ function buildModel({ animate = false, refit = false } = {}) {
   const request = ++modelRequest;
   const p = cur(), opt = p.options[state.opt];
   rearFill.visible = p.id === 'd2500g';
-  camera.fov = p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30;
-  camera.updateProjectionMatrix();
+  setBaseFov(p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30);
   disposeModel();
   const spec = { ...p.spec };
   if (spec.type === 'motion') spec.H = state.deskH ?? spec.H;
@@ -845,7 +925,7 @@ function updateHotspots() {
   for (const h of hotspots) {
     h.anchor.getWorldPosition(_p); h.anchor.getWorldQuaternion(_q);
     _n.copy(h.anchor.userData.n).applyQuaternion(_q);
-    _c.copy(camera.position).sub(_p).normalize();
+    _c.copy(viewCam.position).sub(_p).normalize();
     h.el.classList.toggle('back', _n.dot(_c) < -0.08);
   }
 }
@@ -859,7 +939,7 @@ const D2500_VIEWS = { home: [0.42, 1.46], front: [0, 1.51], side: [Math.PI / 2, 
 function flyTo(target, theta, phi, r, dur = 850) {
   const t0 = controls.target.clone(), s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0));
   let dTh = theta - s0.theta; dTh = Math.atan2(Math.sin(dTh), Math.cos(dTh));
-  tween = { start: performance.now(), dur, t0, t1: target.clone(), r0: s0.radius, r1: r, th0: s0.theta, th1: s0.theta + dTh, ph0: s0.phi, ph1: phi };
+  tween = { start: performance.now(), dur, t0, t1: target.clone(), r0: s0.radius, r1: r, th0: s0.theta, th1: s0.theta + dTh, ph0: s0.phi, ph1: phi, f0: camera.fov, f1: baseFov };
 }
 function viewAngles(name) {
   if (cur().id === 'd2500g' && D2500_VIEWS[name]) return D2500_VIEWS[name];
@@ -878,6 +958,7 @@ function placeCamera(name) {
   controls.target.copy(center);
   camera.position.setFromSpherical(new THREE.Spherical(fitDistance(), ph, th)).add(center);
   camera.lookAt(center);
+  snapView(); // 바로 놓는 자리이므로 따라가지 않고 그대로 맞춘다
 }
 function focusPoint(i) {
   const h = hotspots.find((x) => x.i === i); if (!h) return;
@@ -929,11 +1010,13 @@ function loop(now) {
     const tg = tween.t0.clone().lerp(tween.t1, e);
     const sp = new THREE.Spherical(THREE.MathUtils.lerp(tween.r0, tween.r1, e), THREE.MathUtils.lerp(tween.ph0, tween.ph1, e), THREE.MathUtils.lerp(tween.th0, tween.th1, e));
     camera.position.setFromSpherical(sp).add(tg); controls.target.copy(tg); camera.lookAt(tg);
+    if (tween.f0 !== tween.f1) { camera.fov = THREE.MathUtils.lerp(tween.f0, tween.f1, e); camera.updateProjectionMatrix(); zoomLogFov = Math.log(camera.fov); }
     if (k >= 1) tween = null;
   } else { controls.update(); relaxFocus(); }
+  followCamera(now);
   updateHotspots();
-  renderer.render(scene, camera);
-  labels.render(scene, camera);
+  renderer.render(scene, viewCam);
+  labels.render(scene, viewCam);
 }
 
 /* =====================================================================
@@ -985,7 +1068,9 @@ function renderDetail() {
   $('#dName').textContent = p.name;
   $('#dTags').innerHTML = p.tags.map((t) => `<span>${esc(t)}</span>`).join('');
   $('#optName').textContent = opt.name;
-  $('#swatches').innerHTML = p.options.map((o, i) => `<button class="sw${i === state.opt ? ' on' : ''}" data-opt="${i}"><i style="background:${o.sw}"></i>${esc(o.name)}</button>`).join('');
+  $('#swatches').innerHTML = p.options.map((o, i) => `<button class="sw${i === state.opt ? ' on' : ''}" data-opt="${i}" title="${esc(o.name)}"><i style="background:${o.sw}"></i>${esc(o.name)}</button>`).join('');
+  // 전체 화면용 색상 선택 바: 옵션이 2개 이상일 때만 채운다.
+  $('#fsColors').innerHTML = p.options.length > 1 ? $('#swatches').innerHTML : '';
   $('#pointList').innerHTML = p.points.map((pt, i) => `<li><button data-pt="${i}"><span class="n">${i + 1}</span><span><b>${esc(pt.t)}</b><span>${esc(pt.d)}</span></span></button></li>`).join('');
 
   const hs = $('#hsim');
@@ -1048,10 +1133,12 @@ function selectProduct(id, { push = true } = {}) {
 $('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.dataset.f; renderChips(); renderList(); });
 $('#q').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
 $('#plist').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) selectProduct(b.dataset.id); });
-$('#swatches').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-opt]'); if (!b) return;
+const pickOption = (e) => {
+  const b = e.target.closest('[data-opt]'); if (!b || +b.dataset.opt === state.opt) return;
   state.opt = +b.dataset.opt; renderDetail(); buildModel();
-});
+};
+$('#swatches').addEventListener('click', pickOption);
+$('#fsColors').addEventListener('click', pickOption);
 $('#pointList').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) focusPoint(+b.dataset.pt); });
 $('#deskWidth').addEventListener('change', (e) => {
   state.deskW = Number(e.target.value) / 1000;
@@ -1093,10 +1180,47 @@ $('#toolbar').addEventListener('click', (e) => {
   else if (b.dataset.act === 'info') { $('#infoPop').hidden = !$('#infoPop').hidden; b.classList.toggle('on', !$('#infoPop').hidden); }
 });
 renderer.domElement.addEventListener('pointerdown', () => { $('#infoPop').hidden = true; $('[data-act=info]').classList.remove('on'); });
+
+// 전체 화면: 3D 영역(.stage-body)만 브라우저 전체 화면으로 띄운다.
+// 전체 화면 API가 없거나 막힌 브라우저(아이폰 Safari 등)에서는 화면을 꽉 채우는 고정 배치로 대신한다.
+const stageBody = $('.stage-body'), fsBtn = $('#fsBtn');
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+function setPseudoFs(on) { stageBody.classList.toggle('pseudo-fs', on); document.documentElement.classList.toggle('no-scroll', on); syncFs(); }
+function syncFs() {
+  if (fsElement() === stageBody && stageBody.classList.contains('pseudo-fs')) { stageBody.classList.remove('pseudo-fs'); document.documentElement.classList.remove('no-scroll'); }
+  const on = fsElement() === stageBody || stageBody.classList.contains('pseudo-fs');
+  // is-fs: 전체 화면에서는 모델·포인트만 남기고 제목·안내·툴바를 숨긴다(경동 스튜디오와 같은 화면).
+  if (stageBody.classList.contains('is-fs') !== on) {
+    const prevFit = fitDistance();
+    stageBody.classList.toggle('is-fs', on);
+    // 높이·각도 슬라이더는 복사하지 않고 그 자리를 옮긴다(이벤트·값이 그대로 유지된다).
+    if (on) $('#fsSim').append($('#hsim'), $('#tsim'));
+    else { $('#dSizeNote').after($('#hsim'), $('#tsim')); $('#infoPop').hidden = true; $('[data-act=info]').classList.remove('on'); }
+    resize();
+    // 화면 비율이 바뀌었으니 보던 방향은 그대로 두고 거리만 새 화면에 맞춘다(모바일에서 책상 양끝이 잘리지 않게).
+    const k = fitDistance() / prevFit;
+    camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);
+  }
+  fsBtn.classList.toggle('on', on);
+  fsBtn.title = on ? '전체 화면 닫기' : '전체 화면';
+  fsBtn.setAttribute('aria-label', on ? '전체 화면 닫기' : '3D 화면 전체 화면으로 보기');
+}
+fsBtn.addEventListener('click', () => {
+  if (fsElement()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if (stageBody.classList.contains('pseudo-fs')) { setPseudoFs(false); return; }
+  const req = stageBody.requestFullscreen || stageBody.webkitRequestFullscreen;
+  if (!req) { setPseudoFs(true); return; }
+  // 앱 안 브라우저·임베드 화면은 요청에 응답하지 않을 때도 있어, 잠시 뒤에도 전체 화면이 아니면 대신 꽉 채운다.
+  let settled = false;
+  Promise.resolve(req.call(stageBody)).then(() => { settled = true; }, () => { settled = true; setPseudoFs(true); });
+  setTimeout(() => { if (!settled && !fsElement()) setPseudoFs(true); }, 700);
+});
+document.addEventListener('fullscreenchange', syncFs);
+document.addEventListener('webkitfullscreenchange', syncFs);
 document.addEventListener('keydown', (e) => {
   const typing = e.target.matches('input, textarea, select');
   if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); return; }
-  if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); $('#infoPop').hidden = true; return; }
+  if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); $('#infoPop').hidden = true; if (stageBody.classList.contains('pseudo-fs')) setPseudoFs(false); return; }
   if (typing) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const list = visible(), i = list.findIndex((p) => p.id === state.id);

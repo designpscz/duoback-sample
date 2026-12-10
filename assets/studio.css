@@ -79,6 +79,46 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .stitle{margin-top:6px}
 .stitle h3{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
 .note{font-size:11px;color:var(--muted);padding-top:10px;white-space:nowrap}
+/* 전체 화면 버튼 (경동 스튜디오와 같은 모양) */
+.stage-actions{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.fs-btn{pointer-events:auto;flex:none;width:35px;height:35px;display:grid;place-items:center;background:#fff;border:1px solid #e3e5e7;border-radius:9px;color:#79838e;transition:border-color .15s,color .15s}
+.fs-btn:hover{border-color:#c9cdd1;color:var(--ink)}
+.fs-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fs-btn .fs-out,.fs-btn.on .fs-in{display:none}
+.fs-btn.on .fs-out{display:inline}
+.stage-body:fullscreen{background:#fff}
+.stage-body:-webkit-full-screen{background:#fff;width:100%;height:100%}
+.stage-body.pseudo-fs{position:fixed;inset:0;z-index:1000;height:auto;min-height:0;background:#fff}
+.no-scroll,.no-scroll body{overflow:hidden}
+/* 전체 화면 화면: 모델·포인트·닫기 버튼·INTERACTIVE 3D 표시만 남긴다 */
+.fs-badge{display:none;position:absolute;left:8px;bottom:8px;z-index:4;align-items:center;gap:6px;font-size:10px;letter-spacing:1.4px;color:#b1b6bf;pointer-events:none}
+.fs-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.stage-body.is-fs .fs-badge{display:flex}
+.stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom,.stage-body.is-fs .info-pop{display:none!important}
+.stage-body.is-fs .stage-top{top:25px;right:25px}
+/* 전체 화면 오른쪽 패널 (우상단, 닫기 버튼 바로 아래): 색상 옵션 + 높이·각도 슬라이더
+   닫기 버튼: top 25 + 높이 35 → 12px 띄워 72px부터 */
+.fs-side{display:none;position:absolute;right:25px;top:72px;z-index:4;flex-direction:column;gap:10px;width:230px;max-height:calc(100% - 110px)}
+.stage-body.is-fs .fs-side{display:flex}
+.fs-colors,.fs-sim{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);backdrop-filter:blur(6px)}
+.fs-colors{display:flex;flex-direction:column;gap:6px;padding:6px;min-height:0;overflow-y:auto;scrollbar-width:none}
+.fs-colors::-webkit-scrollbar{display:none}
+.fs-colors:empty{display:none}
+.fs-colors .sw{flex:none;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-sim{flex:none;padding:12px 14px}
+.fs-sim:not(:has(.hsim:not([hidden]))){display:none}
+.fs-sim .hsim{margin:0;padding:0;border:0}
+.fs-sim .hsim:not([hidden]) ~ .hsim:not([hidden]){margin-top:12px;padding-top:12px;border-top:1px solid #e8eaec}
+.fs-sim .cap{display:none}
+/* 좁은 화면: 오른쪽에 두면 모델을 가리므로 하단 가운데로 내리고,
+   색 이름은 숨긴다(스크린리더·툴팁에는 남김). 색 동그라미만 한 줄로 보인다. */
+@media (max-width:640px){
+  .fs-side{right:auto;left:50%;top:auto;bottom:30px;transform:translateX(-50%);width:calc(100% - 28px);max-width:340px;max-height:none;align-items:center}
+  .fs-colors{flex-direction:row;max-width:100%;overflow:auto hidden}
+  .fs-colors .sw{font-size:0;gap:0;width:40px;height:40px;padding:0;justify-content:center}
+  .fs-colors .sw i{width:24px;height:24px}
+  .fs-sim{align-self:stretch}
+}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted);z-index:2;background:#fff;transition:opacity .4s}
 .loading.done{opacity:0;pointer-events:none}
 
