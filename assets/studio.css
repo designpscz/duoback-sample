@@ -97,6 +97,9 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .stage-body.is-fs .fs-badge{display:flex}
 .stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom,.stage-body.is-fs .info-pop{display:none!important}
 .stage-body.is-fs .stage-top{top:25px;right:25px}
+/* 전체 화면 하단 가운데: 치수·포인트 버튼 (평소 툴바와 같은 모양) */
+.fs-tools{display:none;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;width:max-content}
+.stage-body.is-fs .fs-tools{display:flex}
 /* 전체 화면 오른쪽 패널 (우상단, 닫기 버튼 바로 아래): 색상 옵션 + 높이·각도 슬라이더
    닫기 버튼: top 25 + 높이 35 → 12px 띄워 72px부터 */
 .fs-side{display:none;position:absolute;right:25px;top:72px;z-index:4;flex-direction:column;gap:10px;width:230px;max-height:calc(100% - 110px)}
@@ -114,7 +117,11 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 /* 좁은 화면: 오른쪽에 두면 모델을 가리므로 하단 가운데로 내리고,
    색 이름은 숨긴다(스크린리더·툴팁에는 남김). 색 동그라미만 한 줄로 보인다. */
 @media (max-width:640px){
-  .fs-side{right:auto;left:50%;top:auto;bottom:30px;transform:translateX(-50%);width:calc(100% - 28px);max-width:340px;max-height:none;align-items:center}
+  /* 하단 치수·포인트 버튼(24px + 높이 약 48px) 위로 10px 띄워 쌓는다. 버튼이 2개뿐이라 모바일에서도 글자를 보인다. */
+  .fs-tools{bottom:24px}
+  .fs-tools .tb{width:auto;padding:0 12px}
+  .fs-tools .tb span{display:inline}
+  .fs-side{right:auto;left:50%;top:auto;bottom:82px;transform:translateX(-50%);width:calc(100% - 28px);max-width:340px;max-height:none;align-items:center}
   .fs-colors{flex-direction:row;max-width:100%;overflow:auto hidden}
   .fs-colors .sw{font-size:0;gap:0;width:40px;height:40px;padding:0;justify-content:center}
   .fs-colors .sw i{width:24px;height:24px}

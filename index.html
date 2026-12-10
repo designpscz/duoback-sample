@@ -76,6 +76,13 @@
         <div class="fs-colors" id="fsColors" role="group" aria-label="색상 옵션"></div>
         <div class="fs-sim" id="fsSim"></div>
       </div>
+      <!-- 전체 화면 하단: 치수·포인트 켜고 끄기 (평소 툴바 버튼과 같은 상태를 공유) -->
+      <div class="toolbar fs-tools" id="fsTools" role="group" aria-label="3D 보기 도구">
+        <button class="tb" data-toggle="dims" title="치수 보기">
+          <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>치수</span></button>
+        <button class="tb on" data-toggle="points" title="포인트 안내">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span>포인트</span></button>
+      </div>
       <div class="fs-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>INTERACTIVE 3D</div>
 
       <div class="stage-bottom" id="stageBottom">
@@ -772,11 +779,13 @@ function fitDistance() {
 }
 function resize() {
   const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
-  // 아래쪽을 가리는 UI만큼 모델을 올린다: 평소엔 툴바, 전체 화면 모바일엔 하단으로 내려온 오른쪽 패널.
-  // PC 전체 화면은 패널이 오른쪽 가운데에 있어 아래를 가리지 않으므로 모델을 정가운데에 둔다.
+  // 아래쪽을 가리는 UI만큼 모델을 올린다: 평소엔 툴바, 전체 화면엔 하단 치수·포인트 버튼
+  // (모바일 전체 화면은 그 위로 올라온 색상·슬라이더 패널까지). 화면 아래 절반에 있는 것만 센다.
   const wr = wrap.getBoundingClientRect();
-  const sb = [$('#stageBottom'), $('#fsSide')].find((e) => e.offsetParent && e.getBoundingClientRect().top - wr.top > h / 2);
-  const covered = sb ? wr.bottom - sb.getBoundingClientRect().top : 0;
+  const covered = [$('#stageBottom'), $('#fsTools'), $('#fsSide')].reduce((m, e) => {
+    const top = e.offsetParent ? e.getBoundingClientRect().top - wr.top : h;
+    return top > h / 2 ? Math.max(m, h - top) : m;
+  }, 0);
   const free = Math.max(0, Math.min(covered, h * 0.3));
   // 툴바 위쪽 영역의 가운데(free/2)보다 화면 높이의 4%를 더 올린다.
   lift = free ? Math.round(free / 2 + h * 0.04) : 0;
@@ -789,6 +798,7 @@ function resize() {
 new ResizeObserver(resize).observe(wrap);
 new ResizeObserver(resize).observe($('#stageBottom'));
 new ResizeObserver(resize).observe($('#fsSide'));
+new ResizeObserver(resize).observe($('#fsTools'));
 /* =====================================================================
    6. 모델 교체 · 치수 · 포인트
    ===================================================================== */
@@ -917,7 +927,7 @@ function applyToggles() {
   if (dimGroup) dimGroup.visible = state.dims;
   dimObjs.forEach((o) => (o.visible = state.dims));
   hotspots.forEach((h) => (h.obj.visible = state.points));
-  $$('#toolbar [data-toggle]').forEach((b) => b.classList.toggle('on', !!state[b.dataset.toggle]));
+  $$('#toolbar [data-toggle], #fsTools [data-toggle]').forEach((b) => b.classList.toggle('on', !!state[b.dataset.toggle]));
 }
 
 const _p = V(0, 0, 0), _n = V(0, 0, 0), _c = V(0, 0, 0), _q = new THREE.Quaternion();
@@ -1171,6 +1181,10 @@ $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return; state.tab = b.dataset.tab;
   $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
   $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== state.tab));
+});
+$('#fsTools').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-toggle]'); if (!b) return;
+  state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.points) closeHotspots(); applyToggles();
 });
 $('#toolbar').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
