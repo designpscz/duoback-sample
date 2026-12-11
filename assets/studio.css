@@ -98,7 +98,7 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom,.stage-body.is-fs .info-pop{display:none!important}
 .stage-body.is-fs .stage-top{top:25px;right:25px}
 /* 전체 화면 하단 가운데: 치수·포인트 버튼 (평소 툴바와 같은 모양) */
-.fs-tools{display:none;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;width:max-content}
+.toolbar.fs-tools{display:none;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;width:max-content}
 .stage-body.is-fs .fs-tools{display:flex}
 /* 전체 화면 오른쪽 패널 (우상단, 닫기 버튼 바로 아래): 색상 옵션 + 높이·각도 슬라이더
    닫기 버튼: top 25 + 높이 35 → 12px 띄워 72px부터 */
