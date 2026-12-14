@@ -712,7 +712,9 @@ function snapView() { view.ready = false; }
 // - 확대량만큼 화각을 log 단위로 좁히고(기본 화각 → 기본의 12/30), 거리도 같은 비율로 최소 거리까지 줄인다.
 //   model-viewer의 최소 거리(모델 반경 × 2.2)는 처음 거리(105%)의 약 60%라, 여기서는 맞춤 거리 × 0.6으로 둔다.
 //   (화각 2.5배 × 거리 1.75배 ≈ 처음 화면의 4.4배까지 확대. 제품·화면 비율이 달라도 같은 폭이다.)
-//   축소는 처음 맞춤 거리의 105%·기본 화각까지만 된다.
+// - 처음 화면(맞춤 거리 105%·기본 화각)보다 더 축소하면 화각은 그대로 두고 거리만 늘린다.
+//   한 칸에 확대 때와 비슷한 약 1.2배씩, 처음 거리의 2배(모델이 절반 크기)까지.
+//   (경동은 처음 화면에서 모델 둘레 여백이 넓어 작게 보이므로, 듀오백은 더 축소할 수 있게 해 같은 크기까지 줄일 수 있다.)
 // - 목표만 바로 바꾸고, 화면(viewCam)은 회전과 같은 50ms 스프링으로 따라간다.
 // 두 손가락 핀치 확대는 그대로 OrbitControls가 처리한다(거리만 바뀌고 역시 스프링으로 따라감).
 let baseFov = 30, zoomLogFov = Math.log(30);
@@ -723,11 +725,18 @@ wrap.addEventListener('wheel', (e) => {
   if (!i) return;
   tween = null; closeHotspots();
   const off = _go.copy(camera.position).sub(controls.target), r = off.length();
-  const fit = fitDistance(), minR = Math.min(r, fit * 0.6), maxR = Math.max(r, fit * 1.05);
+  const fit = fitDistance(), home = fit * 1.05, far = fit * 2;
   const minLF = Math.log(baseFov * 12 / 30), maxLF = Math.log(baseFov);
-  const p = ((i > 0 ? maxR : minR) - r) / ((i > 0 ? maxLF : minLF) - zoomLogFov);
-  const nr = THREE.MathUtils.clamp(r + i * (isFinite(p) ? p : 2 * (maxR - minR)), minR, maxR);
-  zoomLogFov = THREE.MathUtils.clamp(zoomLogFov + i, minLF, maxLF);
+  let nr;
+  if (zoomLogFov >= maxLF - 1e-6 && (r > home + 1e-6 || (i > 0 && r >= home - 1e-6))) {
+    // 처음 화면보다 바깥 구간: 거리만 log 단위로 바꾼다(0.133 × 1.4 → 한 칸 약 1.2배).
+    nr = THREE.MathUtils.clamp(r * Math.exp(i * 1.4), home, Math.max(far, r));
+  } else {
+    const minR = Math.min(r, fit * 0.6), maxR = Math.max(r, home);
+    const p = ((i > 0 ? maxR : minR) - r) / ((i > 0 ? maxLF : minLF) - zoomLogFov);
+    nr = THREE.MathUtils.clamp(r + i * (isFinite(p) ? p : 2 * (maxR - minR)), minR, maxR);
+    zoomLogFov = THREE.MathUtils.clamp(zoomLogFov + i, minLF, maxLF);
+  }
   camera.position.copy(controls.target).addScaledVector(off.normalize(), nr);
   camera.fov = Math.exp(zoomLogFov); camera.updateProjectionMatrix();
 }, { capture: true, passive: false });
@@ -866,7 +875,7 @@ function buildModel({ animate = false, refit = false } = {}) {
 
   if (refit) {
     center.copy(c); radius = size.length() / 2;
-    controls.minDistance = radius * 0.7; controls.maxDistance = radius * 7;
+    controls.minDistance = radius * 0.7; controls.maxDistance = radius * 14; // 휠로 맞춤 거리의 2배까지 축소하므로 여유 있게
   }
   if (animate) { intro = { t: performance.now(), d: 1100, r: -1.15 }; model.rotation.y = intro.r; }
 }
@@ -899,7 +908,7 @@ function updateDeskHeight({ refit = false } = {}) {
 
   if (refit) {
     center.copy(c); radius = size.length() / 2;
-    controls.minDistance = radius * 0.7; controls.maxDistance = radius * 7;
+    controls.minDistance = radius * 0.7; controls.maxDistance = radius * 14; // 휠로 맞춤 거리의 2배까지 축소하므로 여유 있게
   }
 }
 
