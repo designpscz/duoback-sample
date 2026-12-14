@@ -470,32 +470,87 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     for (const side of [-1, 1]) add(group, box(0.021, 0.017, 0.255, m.dark, 0.004), 'D2500 seat slide guide', side * 0.054, seatY - 0.095, 0.051);
 
     const armY = seatY + 0.148;
-    const armPad = new THREE.Shape();
-    armPad.moveTo(-0.027, -0.103);
-    armPad.bezierCurveTo(0.025, -0.115, 0.045, -0.096, 0.044, -0.061);
-    armPad.lineTo(0.041, 0.066);
-    armPad.bezierCurveTo(0.040, 0.104, 0.026, 0.114, -0.017, 0.109);
-    armPad.bezierCurveTo(-0.044, 0.106, -0.046, 0.093, -0.045, 0.061);
-    armPad.lineTo(-0.043, -0.065);
-    armPad.quadraticCurveTo(-0.043, -0.094, -0.027, -0.103);
+    // Skin a stack of sections with equal point counts, then close both ends.
+    function loft(rows, material) {
+      const count = rows[0].length, positions = [], indices = [];
+      for (const row of rows) for (const p of row) positions.push(p.x, p.y, p.z);
+      for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < count; i++) {
+        const a = j * count + i, b = j * count + (i + 1) % count;
+        indices.push(a, b, a + count, b, b + count, a + count);
+      }
+      for (const [row, flip] of [[rows[0], false], [rows[rows.length - 1], true]]) {
+        const start = positions.length / 3; // own vertices keep the rim crisp
+        for (const p of row) positions.push(p.x, p.y, p.z);
+        for (let i = 1; i < count - 1; i++) indices.push(start, start + (flip ? i : i + 1), start + (flip ? i + 1 : i));
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return new THREE.Mesh(geometry, material);
+    }
+    // Rounded rectangle [across, forward] from `rear` to `front`, seen from above.
+    function roundedSection(half, rear, front, radius, steps = 7) {
+      const points = [];
+      for (const [x, z, start] of [[half - radius, front - radius, 0], [-half + radius, front - radius, 1], [-half + radius, rear + radius, 2], [half - radius, rear + radius, 3]])
+        for (let i = 0; i <= steps; i++) {
+          const angle = (start + i / steps) * Math.PI / 2;
+          points.push([x + radius * Math.cos(angle), z + radius * Math.sin(angle)]);
+        }
+      return points;
+    }
+    // Arm, from the product photographs: one smooth sleeve runs from the pad down past the cushion edge and flares
+    // into the pad; a curved release trigger sits in a notch at its front; an L-foot carries it from under the seat.
+    // `h` is the distance below the pad. The axis matches the arm slider direction in products.js.
+    const padBottom = armY - 0.0085, seamY = seatY - 0.042, sleeveLength = padBottom - seamY;
+    const sleeveHalf = 0.0145, sleeveRear = -0.025, sleeveFront = 0.025, notch = 0.034;
+    const axis = (side, h) => V(side * (0.282 - h * 0.0515), padBottom - h, -0.045 - h * 0.2423);
+    const fillet = (radius, h) => h >= radius ? 0 : radius - Math.sqrt(radius * radius - (radius - h) ** 2);
+    const notchFront = h => sleeveFront - 0.011 + 0.039 * (1 - Math.sqrt(1 - Math.min(1, (notch - h) / 0.030) ** 2));
+    function sleeveRow(side, h, front, inset = 0) {
+      const p = axis(side, h), flare = fillet(0.013, h);
+      return roundedSection(sleeveHalf + flare - inset, sleeveRear - fillet(0.024, h) + inset, front - inset, 0.0085 + flare * 0.6 - inset * 0.7)
+        .map(([x, z]) => V(p.x + x, p.y, p.z + z));
+    }
+    const trigger = new THREE.Shape(), leanZ = h => -h * 0.2423;
+    trigger.moveTo(sleeveFront - 0.011 + leanZ(notch), -notch + 0.0008);
+    for (let i = 0; i <= 16; i++) { const h = notch - 0.0008 - (notch - 0.0048) * i / 16; trigger.lineTo(notchFront(h) - 0.001 + leanZ(h), -h); }
+    trigger.lineTo(sleeveFront + 0.027 + leanZ(0.004), -0.004);
+    trigger.lineTo(sleeveFront + 0.025 + leanZ(0.015), -0.015);
+    for (let i = 1; i <= 14; i++) { // finger side: a concave sweep back to the front of the sleeve
+      const angle = i / 14 * Math.PI / 2, h = 0.015 + 0.0182 * (1 - Math.cos(angle));
+      trigger.lineTo(sleeveFront - 0.0005 + 0.0255 * (1 - Math.sin(angle)) + leanZ(h), -h);
+    }
+    trigger.closePath();
+
     for (const side of [-1, 1]) {
-      // The short L-foot seats on a flange tucked inside the cushion edge.
       const flangeX = sx * 0.79;
       const flangeZ = -sd * 0.39;
-      add(group, box(0.088, 0.019, 0.086, bracketFinish, 0.006), 'D2500 arm-to-pan flange',
-        side * flangeX, seatY - 0.074, flangeZ);
-      const armPath = [V(side * (flangeX - 0.025), seatY - 0.073, flangeZ), V(side * 0.224, seatY - 0.072, flangeZ),
-        V(side * 0.252, seatY - 0.062, flangeZ + 0.001), V(side * 0.270, seatY - 0.033, -0.085),
-        V(side * 0.278, armY - 0.024, -0.047), V(side * 0.282, armY - 0.006, -0.045)];
-      add(group, support(armPath, t => 0.026 + 0.010 * t ** 7, () => 0.039, m.arm, true), 'D2500 tapered arm upright and return');
-      // The pad, button and collar rise together; the inner stem is hidden in the upright until then.
+      add(group, box(0.072, 0.019, 0.086, mountFinish, 0.006), 'D2500 arm-to-pan flange',
+        side * (flangeX - 0.024), seatY - 0.074, flangeZ);
+      // L-foot: out from under the seat, round the corner and up to the seam.
+      const seam = axis(side, sleeveLength), footY = seatY - 0.079, bend = 0.029, cornerX = side * seam.x - bend - 0.0005;
+      const foot = [[flangeX - 0.030, footY, 0, 0], [cornerX - 0.020, footY, 0, 0.1]];
+      for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; foot.push([cornerX + bend * Math.sin(a), footY + bend * (1 - Math.cos(a)), a, 0.2 + 0.8 * i / 12]); }
+      // The last two rows step inside the sleeve, so the seam reads as a fine dark groove.
+      foot.push([side * seam.x, seamY - 0.0007, Math.PI / 2, 1], [side * seam.x, seamY - 0.0004, Math.PI / 2, 1, 0.0016], [side * seam.x, seamY + 0.0030, Math.PI / 2, 1, 0.0020]);
+      const footRows = foot.map(([x, y, angle, t, inset = 0]) => roundedSection(THREE.MathUtils.lerp(0.0090, sleeveHalf, t) - inset, sleeveRear + inset, sleeveFront - inset, 0.0085 - inset)
+        .map(([across, z]) => V(side * (x + across * Math.sin(angle)), y - across * Math.cos(angle), seam.z + z)));
+      if (side > 0) footRows.reverse(); // keeps the faces pointing outwards on both sides
+      add(group, loft(footRows, m.arm), 'D2500 tapered arm upright and return');
+      // Fixed rail inside the sleeve, seen only while the arm is raised.
+      add(group, loft([0.030, sleeveLength + 0.004].map(h => sleeveRow(side, h, sleeveFront, 0.004)), bracketFinish), 'D2500 tapered arm upright rail');
+
       const rise = add(group, new THREE.Group(), `D2500 arm slider ${side < 0 ? 'x-' : 'x+'}`);
-      const collar = add(rise, box(0.037, 0.068, 0.046, m.frame, 0.007), 'D2500 telescoping arm collar', side * 0.277, armY - 0.054, -0.056);
-      collar.rotation.x = 0.20;
-      add(rise, support([V(side * 0.2745, armY - 0.090, -0.063), V(side * 0.277, armY - 0.045, -0.052), V(side * 0.280, armY - 0.004, -0.044)],
-        () => 0.021, () => 0.031, m.arm, true), 'D2500 arm inner stem');
-      add(rise, box(0.007, 0.014, 0.024, m.armpad, 0.003), 'D2500 arm release button', side * 0.297, armY - 0.045, -0.048);
-      add(rise, slab(armPad, 0.009, 0.004, m.armpad), 'D2500 thin padded arm top', side * 0.282, armY, -0.018);
+      const upper = Array.from({ length: 25 }, (_, i) => sleeveRow(side, notch * (i / 24) ** 1.7, notchFront(notch * (i / 24) ** 1.7)));
+      add(rise, loft(upper, m.arm), 'D2500 arm sleeve neck');
+      add(rise, loft([notch, sleeveLength - 0.0008, sleeveLength].map((h, i) => sleeveRow(side, h, sleeveFront, i === 2 ? 0.0008 : 0)), m.arm), 'D2500 arm sleeve');
+      const release = add(rise, extrude(trigger, 0.0250, 0.0009, std('#4a4c50', 0.42)), 'D2500 arm release trigger', axis(side, notch / 2).x, padBottom, -0.045);
+      release.rotation.y = -Math.PI / 2;
+      // Squared pad with rounded corners; its sides slope in towards a narrower top.
+      const padRows = [[0.0035, 0.0085], [0.0012, 0.0080], [0, 0.0062], [0.0004, 0.0048], [0.0062, -0.0050], [0.0078, -0.0070], [0.0105, -0.0082], [0.0150, -0.0087], [0.0240, -0.0089]]
+        .map(([inset, drop]) => roundedSection(0.0485 - inset, -0.112 + inset, 0.102 - inset, 0.0245 - inset * 0.7, 10).map(([x, z]) => V(side * 0.282 + x, armY - drop, z)));
+      add(rise, loft(padRows.reverse(), m.armpad), 'D2500 thin padded arm top');
     }
 
     const carriage = add(group, box(0.157, 0.039, 0.17, bracketFinish, 0.010), 'D2500 self-tension tilt housing', 0, seatY - 0.105, -0.018);
@@ -551,7 +606,7 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     add(group, cyl(0.012, 0.012, columnTop - 0.24, m.chrome, 48), 'D2500 exposed gas piston', 0, (columnTop + 0.24) / 2, 0);
     anchor(group, A, 'headrest', V(0.045, headY + 0.010, headZ + 0.036), V(0.15, 0.1, 1));
     anchor(back, A, 'dualback', V(-0.11, 0.245, 0.063), V(0, 0.1, 1));
-    anchor(group, A, 'mech', V(0.211, seatY - 0.118, 0.088), V(0.5, 0, 1));
+    anchor(group, A, 'mech', V(0.222, seatY - 0.112, -0.070), V(1, 0.2, 0.4)); // 틸트 고정 레버 손잡이
     anchor(group, A, 'arm', V(0.283, armY + 0.011, 0.008), V(0.5, 1, 0.3));
     anchor(group, A, 'seatfront', V(-0.095, seatY - 0.052, sd + 0.013), V(0, -0.1, 1));
     anchor(group, A, 'seat', V(0.105, seatY - 0.002, 0.113), V(0, 1, 0.4));

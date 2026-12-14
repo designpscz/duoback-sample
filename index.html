@@ -847,7 +847,8 @@ function buildModel({ animate = false, refit = false } = {}) {
   const request = ++modelRequest;
   const p = cur(), opt = p.options[state.opt];
   rearFill.visible = p.id === 'd2500g';
-  setBaseFov(p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30);
+  const fov = p.id === 'q1' ? window.Q1_FIT.views.quarter.fov : 30;
+  if (refit || fov !== baseFov) setBaseFov(fov); // 색상만 바꿀 때는 확대해 둔 화각을 지킨다
   disposeModel();
   const spec = { ...p.spec };
   if (spec.type === 'motion') spec.H = state.deskH ?? spec.H;
