@@ -80,71 +80,66 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .stitle{margin-top:6px}
 .stitle h3{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
 .note{font-size:11px;color:var(--muted);padding-top:10px;white-space:nowrap}
-/* 전체 화면 버튼 (경동 스튜디오와 같은 모양) */
+/* 3D 화면 도구: 오른쪽 위에 아이콘 버튼을 세로로 쌓는다 (경동 스튜디오와 같은 모양) */
 .stage-actions{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.fs-btn{pointer-events:auto;flex:none;width:35px;height:35px;display:grid;place-items:center;background:#fff;border:1px solid #e3e5e7;border-radius:9px;color:#79838e;transition:border-color .15s,color .15s}
-.fs-btn:hover{border-color:#c9cdd1;color:var(--ink)}
-.fs-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.fs-btn .fs-out,.fs-btn.on .fs-in{display:none}
-.fs-btn.on .fs-out{display:inline}
+.corner{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.cb,.fs-colors .sw{pointer-events:auto;flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:9px;color:#79838e;box-shadow:0 3px 15px rgba(25,36,49,.03);transition:border-color .15s,background .15s,color .15s}
+.cb:hover{border-color:#c9cdd1;color:var(--ink)}
+.cb.on[data-toggle],.sim-btn.on{border-color:var(--teal);background:var(--teal-50);color:var(--teal-ink)}
+.cb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cb .fs-out,.cb.on .fs-in{display:none}
+.cb.on .fs-out{display:inline}
 .stage-body:fullscreen{background:#fff}
 .stage-body:-webkit-full-screen{background:#fff;width:100%;height:100%}
 .stage-body.pseudo-fs{position:fixed;inset:0;z-index:1000;height:auto;min-height:0;background:#fff}
 .no-scroll,.no-scroll body{overflow:hidden}
-/* 전체 화면 화면: 모델·포인트·닫기 버튼·INTERACTIVE 3D 표시만 남긴다 */
+/* 전체 화면 화면: 모델·포인트·오른쪽 도구·INTERACTIVE 3D 표시만 남긴다 */
 .fs-badge{display:none;position:absolute;left:8px;bottom:8px;z-index:4;align-items:center;gap:6px;font-size:10px;letter-spacing:1.4px;color:#b1b6bf;pointer-events:none}
 .fs-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .stage-body.is-fs .fs-badge{display:flex}
-.stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom,.stage-body.is-fs .info-pop{display:none!important}
-.stage-body.is-fs .stage-top{top:25px;right:25px}
-/* 전체 화면 하단 가운데: 치수·포인트 버튼 (평소 툴바와 같은 모양) */
-.toolbar.fs-tools{display:none;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;width:max-content}
-.stage-body.is-fs .fs-tools{display:flex}
-/* 전체 화면 오른쪽 패널 (우상단, 닫기 버튼 바로 아래): 색상 옵션 + 높이·각도 슬라이더
-   닫기 버튼: top 25 + 높이 35 → 12px 띄워 72px부터 */
-.fs-side{display:none;position:absolute;right:25px;top:72px;z-index:4;flex-direction:column;gap:10px;width:230px;max-height:calc(100% - 110px)}
-.stage-body.is-fs .fs-side{display:flex}
-.fs-colors,.fs-sim{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);backdrop-filter:blur(6px)}
-.fs-colors{display:flex;flex-direction:column;gap:6px;padding:6px;min-height:0;overflow-y:auto;scrollbar-width:none}
-.fs-colors::-webkit-scrollbar{display:none}
-.fs-colors:empty{display:none}
-.fs-colors .sw{flex:none;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fs-sim{flex:none;padding:12px 14px}
-.fs-sim:not(:has(.hsim:not([hidden]))){display:none}
-.fs-sim .hsim{margin:0;padding:0;border:0}
-.fs-sim .hsim:not([hidden]) ~ .hsim:not([hidden]){margin-top:12px;padding-top:12px;border-top:1px solid #e8eaec}
+.stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom{display:none!important}
+.stage-body.is-fs .stage-top{top:25px;right:25px;z-index:103} /* 열린 슬라이더가 포인트 번호·설명 창보다 위에 오게 */
+/* 전체 화면에서는 도구 아이콘 아래에 조절 기능 버튼과 색상 옵션(동그라미만, 이름은 툴팁·스크린리더로)이 이어진다 */
+.fs-colors,.fs-sim{display:none}
+.stage-body.is-fs .fs-colors:not(:empty){display:flex;flex-direction:column;gap:8px}
+.fs-colors .sw{display:flex;justify-content:center;gap:0;font-size:0}
+.fs-colors .sw.on{background:var(--teal-50)}
+/* 조절 기능: 일반 화면에서는 정보 패널에 슬라이더로 펼쳐지고, 전체 화면에서는 아이콘 버튼이 되어 누르면 왼쪽에 슬라이더가 열린다 */
+.sim-btn{display:none}
+.stage-body.is-fs .fs-sim{display:flex;flex-direction:column;gap:8px}
+.stage-body.is-fs .fs-sim:not(:has(.hsim:not([hidden]))){display:none}
+.fs-sim .hsim:not([hidden]){display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
+.fs-sim .sim-item{position:relative}
+.fs-sim .sim-btn{display:grid}
+.fs-sim .sim-panel{display:none;pointer-events:auto;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);width:240px;padding:11px 14px 8px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:9px;box-shadow:0 3px 15px rgba(25,36,49,.08)}
+.fs-sim .sim-item.open .sim-panel{display:block}
 .fs-sim .cap{display:none}
-/* 좁은 화면: 오른쪽에 두면 모델을 가리므로 하단 가운데로 내리고,
-   색 이름은 숨긴다(스크린리더·툴팁에는 남김). 색 동그라미만 한 줄로 보인다. */
+/* 좁은 화면: 슬라이더가 모델을 가리지 않게 하단 가운데에 연다 */
 @media (max-width:640px){
-  /* 하단 치수·포인트 버튼(24px + 높이 약 48px) 위로 10px 띄워 쌓는다. 버튼이 2개뿐이라 모바일에서도 글자를 보인다. */
-  .fs-tools{bottom:24px}
-  .fs-tools .tb{width:auto;padding:0 12px}
-  .fs-tools .tb span{display:inline}
-  .fs-side{right:auto;left:50%;top:auto;bottom:82px;transform:translateX(-50%);width:calc(100% - 28px);max-width:340px;max-height:none;align-items:center}
-  .fs-colors{flex-direction:row;max-width:100%;overflow:auto hidden}
-  .fs-colors .sw{font-size:0;gap:0;width:40px;height:40px;padding:0;justify-content:center}
-  .fs-colors .sw i{width:24px;height:24px}
-  .fs-sim{align-self:stretch}
+  .fs-sim .sim-panel{position:fixed;left:14px;right:14px;top:auto;bottom:28px;transform:none;width:auto;max-width:340px;margin:0 auto}
+}
+/* 낮은 화면(휴대폰 가로): 색상을 한 줄로 놓아 아래로 넘치지 않게 한다 */
+@media (max-height:560px){
+  .stage-body.is-fs .stage-top{top:12px;right:12px}
+  .stage-body.is-fs .fs-colors:not(:empty){flex-direction:row}
+  .fs-sim .hsim:not([hidden]){flex-direction:row}
+  .fs-sim .sim-panel{position:fixed;left:12px;right:auto;top:auto;bottom:30px;transform:none;width:240px}
 }
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted);z-index:2;background:#fff;transition:opacity .4s}
 .loading.done{opacity:0;pointer-events:none}
 
-.stage-bottom{position:absolute;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:4;pointer-events:none;padding:0 12px}
+.stage-bottom{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;z-index:4;pointer-events:none;padding:0 12px}
 .hint{font-size:12px;color:#8f9398}
-.toolbar{pointer-events:auto;display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.08);border:1px solid #eef0f1;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.tb{display:flex;align-items:center;gap:6px;height:42px;padding:0 13px;border:1px solid #e3e5e7;border-radius:9px;font-size:13px;color:#3a3d40;white-space:nowrap;background:#fff;flex:none;transition:border-color .15s,background .15s,color .15s}
-.tb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.tb:hover{border-color:#c9cdd1;background:#fafafa}
-.tb.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal-50)}
-.tb.icon{width:42px;padding:0;justify-content:center}
-.tdiv{width:1px;height:26px;background:#e6e8ea;margin:0 4px;flex:none}
-.info-pop{position:absolute;right:20px;bottom:100px;width:300px;max-width:calc(100% - 40px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px 18px;z-index:5;font-size:13px;line-height:1.6;color:var(--ink2)}
-.info-pop b{display:block;color:var(--ink);font-size:14px;margin-bottom:8px}
-.info-pop ul{list-style:none;display:grid;gap:4px;margin-bottom:10px}
-.info-pop li{display:flex;justify-content:space-between;gap:10px}
-.info-pop li span:last-child{color:var(--ink);font-weight:600}
-.info-pop p{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+/* 부위를 확대했을 때는 안내 문구가 부위 위를 지나가므로 감춘다 */
+.has-caption .hint{visibility:hidden}
+
+/* 선택한 포인트 설명 창: 다른 번호(z-index 최대 101, 아래 .hs)에 글이 가리지 않게 그 위에 둔다 */
+.point-caption{position:absolute;left:0;top:0;z-index:102;width:280px;padding:14px 34px 14px 15px;background:#fff;border:1px solid #e1e4e8;border-radius:12px;box-shadow:0 8px 22px rgba(25,36,49,.14);text-align:left;visibility:hidden}
+.point-caption b{display:block;font-size:13px;line-height:1.45;color:var(--ink);margin-bottom:3px;word-break:keep-all}
+.point-caption span{display:block;font-size:12px;line-height:1.55;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+.pc-close{position:absolute;top:4px;right:4px;width:32px;height:32px;display:grid;place-items:center;border-radius:6px;color:#727a83}
+.pc-close:hover{color:var(--ink)}
+.pc-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 
 /* hotspots & dimension labels (CSS2D) */
 .hs{position:relative;width:24px;height:24px;pointer-events:auto;transition:opacity .25s}
@@ -156,10 +151,11 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .hs .hcard{display:none;position:absolute;left:32px;top:-8px;width:220px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.12);text-align:left}
 .hs .hcard b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
 .hs .hcard span{display:block;font-size:12px;color:var(--ink2);line-height:1.5}
-/* CSS2DRenderer가 라벨마다 깊이순 inline z-index를 넣으므로 !important로 이긴다. 상단 제목·하단 툴바(z 4~5)보다도 위. */
+/* CSS2DRenderer가 라벨마다 깊이순 inline z-index를 넣으므로 !important로 이긴다. 상단 제목(z 4)보다도 위. */
 .hs:hover,.hs.open{z-index:100!important}
 .hs:hover{z-index:101!important}
-.hs:hover .hcard,.hs.open .hcard{display:block}
+.hs:hover .hcard{display:block}
+.hs.open .hcard{display:none} /* 누른 포인트는 설명 창(.point-caption)이 대신한다 */
 .hs.open .pin{background:var(--teal);color:#fff}
 .dim-label{background:#fff;border:1px solid #d5dadd;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 
@@ -192,16 +188,31 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .dimrow b{font-size:clamp(17px,1.5vw,21px);font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .dimcard .cap{font-size:11px;color:var(--muted);margin:3px 0 0 0;line-height:1.5}
 .hsim{margin-top:14px;padding-top:14px;border-top:1px solid #e8eaec}
-.hsim-row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
+.hsim-row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:2px}
 .hsim-row output{color:var(--teal-ink)}
-.hsim input{width:100%;accent-color:var(--teal)}
+/* 브라우저 기본 바는 초록색과 대비를 맞춘다며 검게 그려지므로 직접 그린다. --p: 채워진 비율(index.html의 paintRange) */
+.hsim input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:26px;margin:0;background:none;cursor:pointer}
+.hsim input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--teal),var(--teal)) 0/calc(8px + (100% - 16px)*var(--p,0)) 100% no-repeat #dce1e4}
+.hsim input::-moz-range-track{height:6px;border-radius:3px;background:#dce1e4}
+.hsim input::-moz-range-progress{height:6px;border-radius:3px;background:var(--teal)}
+.hsim input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border:0;border-radius:50%;background:var(--teal);box-shadow:0 1px 4px rgba(25,36,49,.2)}
+.hsim input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--teal);box-shadow:0 1px 4px rgba(25,36,49,.2)}
 .hsim .cap{margin:4px 0 0}
+/* 열림·닫힘처럼 두 상태뿐인 기능: 아이콘 + 할 일 + 지금 상태 (경동 스튜디오의 전원·도어 버튼과 같은 모양) */
+.toggle-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px;background:#fff;border:1px solid #dce2e6;border-radius:10px;font-size:13px;font-weight:500;transition:border-color .15s,background .15s,color .15s}
+.toggle-btn:hover{border-color:#c3cace}
+.toggle-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.toggle-btn b{padding:3px 7px;border-radius:5px;background:#f0f2f4;color:#929aa2;font-size:11px;font-weight:700}
+.toggle-btn.on{background:var(--teal-50);border-color:var(--teal);color:var(--teal-ink)}
+.toggle-btn.on b{background:var(--teal);color:#fff}
+.fs-sim .toggle-btn{display:none}
+.dimcard .sim-item + .sim-item{margin-top:8px}
 .points{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .points button{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s}
 .points button:hover,.points button.on{border-color:var(--teal)}
-.points .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--teal-50);color:var(--teal-ink);font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
-.points b{font-size:13px;display:block}
-.points span{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+.points .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--teal-50);color:var(--teal-ink);font-size:11px;font-weight:700;display:grid;place-items:center}
+.points b{display:block;font-size:13px;line-height:20px;color:#26282b} /* 숫자 원(20px)과 같은 높이라 첫 줄이 나란하다 */
+.points b + span{display:block;margin-top:2px;font-size:12px;line-height:1.5;color:var(--muted)}
 .ph-big{border-radius:14px;overflow:hidden;background:#f3f4f5;aspect-ratio:1/1;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .ph-big img{width:100%;height:100%;object-fit:cover}
 .ph-cap{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
@@ -253,11 +264,6 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
   .stage-top{left:14px;right:14px;top:14px}
   .stitle h3{font-size:22px}
   .note{display:none}
-  .tb span{display:none}
-  .tb{width:34px;height:36px;padding:0;justify-content:center}
-  .tb.icon{width:34px}
-  .tdiv{margin:0}
-  .toolbar{gap:3px;padding:5px}
   .stage-bottom{padding:0 6px;bottom:14px}
   .plist li{flex-basis:220px}
   .chip{font-size:13px}

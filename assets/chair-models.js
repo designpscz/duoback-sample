@@ -373,13 +373,15 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
       const outline = padOutline.map(p => new THREE.Vector2(side * p.x * padWidth, p.y * padHeight));
       if (side < 0) outline.reverse();
       const center = new THREE.Vector2(side * 0.103 * padWidth, 0.176 * padHeight);
-      mould(back, outline, center, padFront, m.back, 'D2500 convex textile back pad');
-      mould(back, outline, center, padRear, rearShell, 'D2500 contoured rear shell', true);
+      // Each half slides sideways along the adjustment plate (see rig in products.js).
+      const half = add(back, new THREE.Group(), `D2500 back half ${side < 0 ? 'x-' : 'x+'}`);
+      mould(half, outline, center, padFront, m.back, 'D2500 convex textile back pad');
+      mould(half, outline, center, padRear, rearShell, 'D2500 contoured rear shell', true);
       const seam = outline.map(p => {
         const q = center.clone().lerp(p, 0.986);
         return V(q.x, q.y, padRear(q.x, q.y, 0.986) - 0.0005);
       });
-      const stitch = add(back, tube(seam, 0.0012, stitching, true, 160), 'D2500 back upholstery welt');
+      const stitch = add(half, tube(seam, 0.0012, stitching, true, 160), 'D2500 back upholstery welt');
       stitch.castShadow = false;
       const mount = box(0.046, 0.112, 0.023, mountFinish, 0.005);
       const position = mount.geometry.attributes.position;
@@ -390,7 +392,7 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
         position.setXYZ(i, x, y, THREE.MathUtils.lerp(adjusterZ + 0.001, front, t));
       }
       mount.geometry.computeVertexNormals();
-      add(back, mount, 'D2500 curved shell mount');
+      add(half, mount, 'D2500 curved shell mount');
     }
 
     const spinePath = [V(0, seatY - 0.105, -0.076), V(0, seatY - 0.115, backZ - 0.021),
@@ -440,8 +442,12 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
       V(0, backY + 0.345, headZ - 0.058), V(0, headY - 0.025, headZ - 0.078), V(0, headY + 0.019, headZ - 0.039)];
     add(group, support(neckPath, t => THREE.MathUtils.lerp(0.028, 0.043, t), () => 0.017, m.frame), 'D2500 curved headrest spine');
     add(group, box(0.052, 0.043, 0.019, rearShell, 0.006), 'D2500 headrest hinge', 0, headY, headZ - 0.037);
+    // The socket stays on the rear support; the rail inside the spine shows when the headrest is raised.
+    add(group, box(0.050, 0.066, 0.030, mountFinish, 0.005), 'D2500 headrest socket', 0, backY + 0.214, backZ - 0.0735).rotation.x = -0.24;
+    add(group, rod(V(0, backY + 0.200, backZ - 0.0717), V(0, backY + 0.325, backZ - 0.1024), 0.006, edgeFinish), 'D2500 headrest rail').position.set(0, backY + 0.2625, backZ - 0.0871);
 
     const cushion = new THREE.Group();
+    cushion.name = 'D2500 seat cushion';
     cushion.rotation.x = -Math.PI / 2;
     cushion.position.set(0, seatY - 0.037, 0.012);
     group.add(cushion);
@@ -459,7 +465,7 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     const seatRoll = r => Math.sqrt(1 - r ** 7);
     mould(cushion, seatOutline, origin, (x, y, r) => 0.039 * seatRoll(r) - 0.004 * Math.exp(-12 * r * r), m.seat, 'D2500 waterfall seat top');
     mould(cushion, seatOutline, origin, (x, y, r) => -0.034 * seatRoll(r), m.seat, 'D2500 curved upholstered seat underside', true);
-    const seatPan = add(group, box(s.seatW * 0.83, 0.018, s.seatD * 0.86, rearShell, 0.008), 'D2500 seat backing pan', 0, seatY - 0.071, 0.003);
+    add(group, box(s.seatW * 0.83, 0.018, s.seatD * 0.86, rearShell, 0.008), 'D2500 seat backing pan', 0, seatY - 0.071, 0.003);
     add(group, box(0.145, 0.018, 0.286, bracketFinish, 0.004), 'D2500 longitudinal slide plate', 0, seatY - 0.083, 0.026);
     for (const side of [-1, 1]) add(group, box(0.021, 0.017, 0.255, m.dark, 0.004), 'D2500 seat slide guide', side * 0.054, seatY - 0.095, 0.051);
 
@@ -476,16 +482,20 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
       // The short L-foot seats on a flange tucked inside the cushion edge.
       const flangeX = sx * 0.79;
       const flangeZ = -sd * 0.39;
-      add(seatPan, box(0.088, 0.019, 0.086, bracketFinish, 0.006), 'D2500 arm-to-pan flange',
-        side * flangeX, -0.003, flangeZ - seatPan.position.z);
+      add(group, box(0.088, 0.019, 0.086, bracketFinish, 0.006), 'D2500 arm-to-pan flange',
+        side * flangeX, seatY - 0.074, flangeZ);
       const armPath = [V(side * (flangeX - 0.025), seatY - 0.073, flangeZ), V(side * 0.224, seatY - 0.072, flangeZ),
         V(side * 0.252, seatY - 0.062, flangeZ + 0.001), V(side * 0.270, seatY - 0.033, -0.085),
         V(side * 0.278, armY - 0.024, -0.047), V(side * 0.282, armY - 0.006, -0.045)];
       add(group, support(armPath, t => 0.026 + 0.010 * t ** 7, () => 0.039, m.arm, true), 'D2500 tapered arm upright and return');
-      const collar = add(group, box(0.037, 0.068, 0.046, m.frame, 0.007), 'D2500 telescoping arm collar', side * 0.277, armY - 0.054, -0.056);
+      // The pad, button and collar rise together; the inner stem is hidden in the upright until then.
+      const rise = add(group, new THREE.Group(), `D2500 arm slider ${side < 0 ? 'x-' : 'x+'}`);
+      const collar = add(rise, box(0.037, 0.068, 0.046, m.frame, 0.007), 'D2500 telescoping arm collar', side * 0.277, armY - 0.054, -0.056);
       collar.rotation.x = 0.20;
-      add(group, box(0.007, 0.014, 0.024, m.armpad, 0.003), 'D2500 arm release button', side * 0.297, armY - 0.045, -0.048);
-      add(group, slab(armPad, 0.009, 0.004, m.armpad), 'D2500 thin padded arm top', side * 0.282, armY, -0.018);
+      add(rise, support([V(side * 0.2745, armY - 0.090, -0.063), V(side * 0.277, armY - 0.045, -0.052), V(side * 0.280, armY - 0.004, -0.044)],
+        () => 0.021, () => 0.031, m.arm, true), 'D2500 arm inner stem');
+      add(rise, box(0.007, 0.014, 0.024, m.armpad, 0.003), 'D2500 arm release button', side * 0.297, armY - 0.045, -0.048);
+      add(rise, slab(armPad, 0.009, 0.004, m.armpad), 'D2500 thin padded arm top', side * 0.282, armY, -0.018);
     }
 
     const carriage = add(group, box(0.157, 0.039, 0.17, bracketFinish, 0.010), 'D2500 self-tension tilt housing', 0, seatY - 0.105, -0.018);

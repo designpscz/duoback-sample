@@ -11,6 +11,7 @@
 <script src="assets/products.js?v=__V__"></script>
 <script src="assets/q1-model.js?v=__V__"></script>
 <script src="assets/chair-models.js?v=__V__"></script>
+<script src="assets/shelf-books.js?v=__V__"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -65,59 +66,30 @@
         </div>
         <div class="stage-actions">
           <span class="note">제공된 3D 모델 기준 · 360° 재구성</span>
-          <button class="fs-btn" id="fsBtn" type="button" title="전체 화면" aria-label="3D 화면 전체 화면으로 보기">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><path class="fs-out" d="M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5"/></svg>
-          </button>
+          <!-- 3D 화면 도구: 오른쪽 위에 아이콘만 세로로 놓는다 (경동 스튜디오와 같은 모양) -->
+          <div class="corner" id="corner" role="group" aria-label="3D 화면 도구">
+            <button class="cb" id="fsBtn" type="button" title="전체 화면" aria-label="3D 화면 전체 화면으로 보기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><path class="fs-out" d="M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5"/></svg></button>
+            <button class="cb" type="button" data-toggle="dims" title="치수" aria-label="치수" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 13-13 5 5L8 21l-5-5Zm10-10 2 2m-5 1 2 2m-5 1 2 2m-5 1 2 2"/></svg></button>
+            <button class="cb on" type="button" data-toggle="points" title="포인트" aria-label="포인트" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></button>
+            <!-- 전체 화면에서만: (있으면) 조절 기능 버튼 + 색상 옵션. 조절 기능 버튼을 누르면 슬라이더가 열린다 -->
+            <div class="fs-sim" id="fsSim"></div>
+            <div class="fs-colors" id="fsColors" role="group" aria-label="색상 옵션"></div>
+          </div>
         </div>
       </div>
 
-      <!-- 전체 화면 오른쪽 패널: 색상 옵션 + (있으면) 높이·각도 슬라이더 -->
-      <div class="fs-side" id="fsSide">
-        <div class="fs-colors" id="fsColors" role="group" aria-label="색상 옵션"></div>
-        <div class="fs-sim" id="fsSim"></div>
-      </div>
-      <!-- 전체 화면 하단: 치수·포인트 켜고 끄기 (평소 툴바 버튼과 같은 상태를 공유) -->
-      <div class="toolbar fs-tools" id="fsTools" role="group" aria-label="3D 보기 도구">
-        <button class="tb" data-toggle="dims" title="치수 보기">
-          <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>치수</span></button>
-        <button class="tb on" data-toggle="points" title="포인트 안내">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span>포인트</span></button>
+      <!-- 선택한 포인트 설명 창 (확대한 부위 옆이나 위에 놓인다) -->
+      <div class="point-caption" id="pointCaption" role="note" aria-live="polite" hidden>
+        <b></b><span></span>
+        <button type="button" class="pc-close" aria-label="포인트 설명 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
       </div>
       <div class="fs-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>INTERACTIVE 3D</div>
 
       <div class="stage-bottom" id="stageBottom">
         <p class="hint">3D 제품을 자유롭게 돌려보세요.</p>
-        <div class="toolbar" id="toolbar">
-          <button class="tb" data-view="front" title="정면">
-            <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 18h4"/></svg><span>정면</span></button>
-          <button class="tb" data-view="side" title="측면">
-            <svg viewBox="0 0 24 24"><path d="M7 3h7l4 3v15H7z"/><path d="M14 3v3h4"/><path d="M7 3 5 5v16h2"/></svg><span>측면</span></button>
-          <button class="tb" data-view="back" title="후면">
-            <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 10h6M9 13h6"/></svg><span>후면</span></button>
-          <button class="tb" data-view="bottom" title="하단">
-            <svg viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>하단</span></button>
-          <span class="tdiv"></span>
-          <button class="tb" data-toggle="dims" title="치수 보기">
-            <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>치수</span></button>
-          <button class="tb on" data-toggle="points" title="포인트 안내">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span>포인트</span></button>
-          <span class="tdiv"></span>
-          <button class="tb icon" data-act="reset" title="처음 시점으로" aria-label="처음 시점으로">
-            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></button>
-          <button class="tb icon" data-act="info" title="조작 안내" aria-label="조작 안내">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
-        </div>
-      </div>
-
-      <div class="info-pop" id="infoPop" hidden>
-        <b>3D 뷰어 조작 방법</b>
-        <ul>
-          <li><span>회전</span><span>드래그 · 한 손가락</span></li>
-          <li><span>확대 / 축소</span><span>휠 · 두 손가락 핀치</span></li>
-          <li><span>이동</span><span>오른쪽 드래그 · 두 손가락</span></li>
-          <li><span>포인트 보기</span><span>번호 핀 클릭</span></li>
-        </ul>
-        <p>이 3D 모델은 제안용 샘플로, 제품 사진을 참고해 코드로 모델링했습니다. 사진에서 확인한 제품별 구조와 비율을 반영했습니다. 실측·CAD와 일치하는 모델은 아닙니다.</p>
       </div>
     </div>
     </div>
@@ -150,15 +122,27 @@
           <div class="dimrow"><label>모델 크기 <small>mm</small></label><b id="dSize"></b></div>
           <p class="cap" id="dSizeNote">가로 × 깊이 × 높이 · 사진 기반 추정</p>
           <div class="hsim" id="hsim" hidden>
-            <div class="hsim-row"><label for="hsimRange">높이 시뮬레이션</label><output id="hsimOut"></output></div>
-            <input type="range" id="hsimRange" step="1">
-            <p class="cap" id="hsimCap"></p>
+            <div class="sim-item" data-sim="hsim">
+              <button class="cb sim-btn" type="button" title="높이 조절" aria-label="높이 조절" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 19h18M12 8v8m-2.5-5.5L12 8l2.5 2.5m-5 3L12 16l2.5-2.5"/></svg></button>
+              <div class="sim-panel">
+                <div class="hsim-row"><label for="hsimRange">높이 시뮬레이션</label><output id="hsimOut"></output></div>
+                <input type="range" id="hsimRange" step="1">
+                <p class="cap" id="hsimCap"></p>
+              </div>
+            </div>
           </div>
           <div class="hsim" id="tsim" hidden>
-            <div class="hsim-row"><label for="tsimRange">각도 시뮬레이션</label><output id="tsimOut"></output></div>
-            <input type="range" id="tsimRange" step="1">
-            <p class="cap" id="tsimCap"></p>
+            <div class="sim-item" data-sim="tsim">
+              <button class="cb sim-btn" type="button" title="각도 조절" aria-label="각도 조절" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 19H4L15 5M14 19a10 10 0 0 0-3.8-7.9"/></svg></button>
+              <div class="sim-panel">
+                <div class="hsim-row"><label for="tsimRange">각도 시뮬레이션</label><output id="tsimOut"></output></div>
+                <input type="range" id="tsimRange" step="1">
+                <p class="cap" id="tsimCap"></p>
+              </div>
+            </div>
           </div>
+          <!-- 제품별 조절 기능 슬라이더 (products.js의 rig.controls) -->
+          <div class="hsim" id="psim" hidden></div>
         </div>
 
         <p class="sec-t">주요 포인트</p>
@@ -205,7 +189,7 @@ const won = (n) => n.toLocaleString('ko-KR') + '원';
 const imgURL = (p) => p.referencePhoto || window.DB_IMG + p.img;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, deskH: null, deskW: null, tilt: null, tab: 'core' };
+const state = { filter: 'all', q: '', id: PRODUCTS[0].id, opt: 0, dims: false, points: true, deskH: null, deskW: null, tilt: null, pose: {}, tab: 'core' };
 const cur = () => PRODUCTS.find((p) => p.id === state.id);
 const deskWidth = (p) => state.deskW ?? p.spec.W;
 
@@ -298,6 +282,7 @@ function pad(w, h, r, depth, mat) {
 function anchor(parent, A, name, p, n) {
   const o = new THREE.Object3D(); o.position.copy(p); o.userData.n = n.clone().normalize(); parent.add(o); A[name] = o;
 }
+const fillShelf = window.createShelfBooks({ THREE, std, canvasTex });
 const { buildChair } = window.createChairBuilders({ THREE, V, box, cyl, rod, tube, anchor, std, fab, meshMat });
 
 /* =====================================================================
@@ -621,8 +606,44 @@ function buildGLB(s, c) {
     const b = new THREE.Box3().setFromObject(obj, true);
     anchor(g, A, name, V(...f.map((k, i) => THREE.MathUtils.lerp(b.min.getComponent(i), b.max.getComponent(i), k))), V(...n));
   }
+  for (const shelf of s.books || []) fillShelf(g, shelf); // 수납장 안쪽 소품 책
   if (s.glbTilt) setupTilt(g, A, s.glbTilt, s.tiltDeg);
   return { group: g, A };
+}
+
+// 조절 기능이 있는 제품(Q1, D2500G, 수납책장): 부품을 묶음(관절)으로 나누고, 슬라이더 값에 맞춰 묶음을 돌리거나 민다.
+// g.userData.setPose({ 슬라이더 key: 값 })를 남긴다. 빠진 값은 default.
+function setupRig(g, A, rig) {
+  g.updateMatrixWorld(true);
+  const part = (name) => { let hit; g.traverse((o) => { if (!hit && glbName(o.name) === glbName(name)) hit = o; }); return hit; };
+  // 아직 어느 묶음에도 들어가지 않은 부품 중에서 고른다. 고른 부품의 안쪽은 함께 따라가므로 더 찾지 않는다.
+  const find = (o, test, out = []) => {
+    for (const c of o.children) if (!c.userData.joint) { if (test(glbName(c.name))) out.push(c); else find(c, test, out); }
+    return out;
+  };
+  const joints = {};
+  for (const [key, d] of Object.entries(rig.groups)) {
+    const j = new THREE.Group(), name = [d.pivot, d.slide].find((x) => typeof x === 'string'), at = name && part(name);
+    if (at) at.getWorldPosition(j.position); else if (d.pivot) j.position.set(...d.pivot);
+    if (d.slide) j.userData.axis = Array.isArray(d.slide) ? V(...d.slide).normalize() : V(0, 1, 0).applyQuaternion(at.getWorldQuaternion(new THREE.Quaternion()));
+    j.userData.joint = key;
+    g.add(j); j.updateMatrixWorld(true);
+    // attach는 월드 위치·방향을 그대로 둔 채 부모만 바꾼다.
+    for (const o of find(g, (n) => d.parts.some((p) => n.startsWith(glbName(p))))) j.attach(o);
+    for (const a of d.anchors || []) if (A[a]) j.attach(A[a]);
+    joints[key] = j;
+  }
+  for (const [key, d] of Object.entries(rig.groups)) if (d.parent) joints[d.parent].attach(joints[key]);
+  for (const j of Object.values(joints)) j.userData.home = j.position.clone();
+  g.userData.setPose = (pose) => {
+    for (const c of rig.controls) for (const [key, v] of Object.entries(c.moves(pose?.[c.key] ?? c.default))) {
+      const j = joints[key], axis = j.userData.axis;
+      if (axis) j.position.copy(j.userData.home).addScaledVector(axis, v);
+      else if (rig.groups[key].turn === 'y') j.rotation.y = THREE.MathUtils.degToRad(v); // 문: 세로축 회전
+      else j.rotation.x = -THREE.MathUtils.degToRad(v); // 정면이 +z라 뒤로 젖힘은 -x 회전
+    }
+    g.updateMatrixWorld(true);
+  };
 }
 
 // 경첩으로 기울어지는 상판(LS1 왼쪽 판). 경첩 노드 하나를 돌리면 그 아래 판·받침대·레일이 같이 돈다.
@@ -664,7 +685,7 @@ function setupTilt(g, A, t, deg) {
 /* =====================================================================
    5. 씬 · 카메라 · 조명
    ===================================================================== */
-const wrap = $('#canvasWrap');
+const wrap = $('#canvasWrap'), stageBody = $('.stage-body');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setClearColor(0xffffff, 0);
@@ -691,7 +712,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 //   OrbitControls 관성(damping)과 달리 손을 떼면 미끄러지지 않고 멈추며, 프레임 속도와 상관없이 같은 느낌이다.
 // 시점 이동·포인트·휠 확대 등 기존 코드는 모두 camera(목표)를 움직이고, viewCam이 부드럽게 따라온다.
 controls.enableDamping = false; controls.rotateSpeed = 1; controls.zoomSpeed = 0.9;
-controls.addEventListener('start', () => { tween = null; closeHotspots(); });
+controls.addEventListener('start', () => { tween = null; });
 const viewCam = camera.clone();
 class Damper { // model-viewer의 Damper와 같은 식 (임계 감쇠 스프링, decay ms)
   constructor(decay = 50) { this.v = 0; this.w = 1 / decay; }
@@ -723,10 +744,11 @@ wrap.addEventListener('wheel', (e) => {
   e.preventDefault(); e.stopPropagation(); // OrbitControls 휠 확대 대신 이 계산을 쓴다
   const i = e.deltaY * (e.deltaMode === 1 ? 18 : 1) * 0.04 / 30;
   if (!i) return;
-  tween = null; closeHotspots();
+  tween = null;
   const off = _go.copy(camera.position).sub(controls.target), r = off.length();
   const fit = fitDistance(), home = fit * 1.05, far = fit * 2;
-  const minLF = Math.log(baseFov * 12 / 30), maxLF = Math.log(baseFov);
+  // 작은 부위 포인트는 휠 한계보다 더 확대돼 있을 수 있다. 그때는 지금 화각을 한계로 삼아 화면이 튀지 않게 한다.
+  const minLF = Math.min(Math.log(baseFov * 12 / 30), zoomLogFov), maxLF = Math.log(baseFov);
   let nr;
   if (zoomLogFov >= maxLF - 1e-6 && (r > home + 1e-6 || (i > 0 && r >= home - 1e-6))) {
     // 처음 화면보다 바깥 구간: 거리만 log 단위로 바꾼다(0.133 × 1.4 → 한 칸 약 1.2배).
@@ -756,7 +778,7 @@ function followCamera(now) {
   }
   viewCam.position.setFromSpherical(_vs.set(view.r, view.ph, view.th)).add(view.t);
   viewCam.lookAt(view.t);
-  // 투영은 목표 카메라(화면비·하단 툴바만큼 올린 view offset)를 따르고 화각만 스프링 값을 쓴다.
+  // 투영은 목표 카메라(화면비·하단 UI만큼 올린 view offset)를 따르고 화각만 스프링 값을 쓴다.
   viewCam.fov = Math.exp(view.lf); viewCam.aspect = camera.aspect;
   viewCam.view = camera.view ? { ...camera.view } : null;
   viewCam.updateProjectionMatrix();
@@ -777,8 +799,8 @@ contact.rotation.x = -Math.PI / 2; contact.position.y = 0.0015; contact.renderOr
 
 let model = null, hotspots = [], dimObjs = [], dimGroup = null, bbox = null, center = new THREE.Vector3(), radius = 1, intro = null, tween = null;
 
-// 하단 안내 문구·툴바가 캔버스 아래쪽을 덮으므로, 화면 중심을 그 높이의 절반보다 조금 더(lift) 올리고
-// 맞춤 거리도 툴바 위쪽 영역(viewH) 기준으로 잡는다. 확대해도 제품이 툴바와 덜 겹친다.
+// 하단 안내 문구(모바일 전체 화면은 슬라이더 패널)가 캔버스 아래쪽을 덮으므로, 화면 중심을 그 높이의 절반보다 조금 더(lift) 올리고
+// 맞춤 거리도 그 위쪽 영역(viewH) 기준으로 잡는다.
 let lift = 0, viewH = 1;
 function fitDistance() {
   // 휠 확대는 화각도 좁히므로, 맞춤 거리는 늘 기본 화각(baseFov) 기준으로 잡는다.
@@ -786,28 +808,24 @@ function fitDistance() {
   const hh = Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * camera.aspect);
   return (radius / Math.sin(Math.min(vh, hh))) * 1.04;
 }
+let viewW = 0, viewPx = 0;
 function resize() {
   const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
-  // 아래쪽을 가리는 UI만큼 모델을 올린다: 평소엔 툴바, 전체 화면엔 하단 치수·포인트 버튼
-  // (모바일 전체 화면은 그 위로 올라온 색상·슬라이더 패널까지). 화면 아래 절반에 있는 것만 센다.
-  const wr = wrap.getBoundingClientRect();
-  const covered = [$('#stageBottom'), $('#fsTools'), $('#fsSide')].reduce((m, e) => {
-    const top = e.offsetParent ? e.getBoundingClientRect().top - wr.top : h;
-    return top > h / 2 ? Math.max(m, h - top) : m;
-  }, 0);
+  // 아래쪽 안내 문구가 가리는 만큼 모델을 올린다.
+  const hint = $('#stageBottom');
+  const covered = hint.getClientRects().length ? wrap.getBoundingClientRect().top + h - hint.getBoundingClientRect().top : 0;
   const free = Math.max(0, Math.min(covered, h * 0.3));
-  // 툴바 위쪽 영역의 가운데(free/2)보다 화면 높이의 4%를 더 올린다.
-  lift = free ? Math.round(free / 2 + h * 0.04) : 0;
+  lift = Math.round(free / 2); // 가려지지 않는 영역의 가운데에 놓는다
   viewH = (h - free) / h;
   renderer.setSize(w, h); labels.setSize(w, h);
   camera.aspect = w / h;
   camera.setViewOffset(w, h, 0, lift, w, h);
   camera.updateProjectionMatrix();
+  // 포인트를 확대해 보던 중이면 바뀐 화면 크기에 맞춰 다시 잡는다.
+  if (Math.abs(w - viewW) > 1 || Math.abs(h - viewPx) > 1) { viewW = w; viewPx = h; if (focus) zoomToPoint(selectedSpot(), 300); }
 }
 new ResizeObserver(resize).observe(wrap);
 new ResizeObserver(resize).observe($('#stageBottom'));
-new ResizeObserver(resize).observe($('#fsSide'));
-new ResizeObserver(resize).observe($('#fsTools'));
 /* =====================================================================
    6. 모델 교체 · 치수 · 포인트
    ===================================================================== */
@@ -843,11 +861,12 @@ function buildModel({ animate = false, refit = false } = {}) {
       .catch((err) => { console.warn('GLB 로드 실패, 코드 모델로 대체', err); glbFailed[spec.glb] = true; })
       .then(() => {
         if (request !== modelRequest) return;
-        buildModel({ animate, refit: true }); setView('home', 700);
+        buildModel({ animate, refit: true }); goHome(700);
       });
     return;
   }
   const { group, A } = useGLB ? buildGLB(spec, opt.c) : spec.kind === 'chair' ? buildChair(spec, opt.c) : buildDesk(spec, opt.c);
+  if (spec.rig && (useGLB || !spec.glb)) setupRig(group, A, spec.rig); // GLB 대신 그린 코드 모델에는 맞는 부품이 없다
   model = group; scene.add(model); model.updateMatrixWorld(true);
   $('#loading').classList.add('done');
 
@@ -865,11 +884,15 @@ function buildModel({ animate = false, refit = false } = {}) {
   p.points.forEach((pt, i) => {
     const a = A[pt.at]; if (!a) return;
     const el = document.createElement('div'); el.className = 'hs';
-    el.innerHTML = `<button class="pin" aria-label="${esc(pt.t)}">${i + 1}</button><div class="hcard"><b>${esc(pt.t)}</b><span>${esc(pt.d)}</span></div>`;
+    el.innerHTML = `<button class="pin" type="button" aria-label="${esc(pt.t)}" aria-controls="pointCaption" aria-expanded="false">${i + 1}</button><div class="hcard"><b>${esc(pt.t)}</b><span>${esc(pt.d)}</span></div>`;
     el.querySelector('.pin').addEventListener('click', (e) => { e.stopPropagation(); focusPoint(i); });
     const obj = new CSS2DObject(el); a.add(obj);
     hotspots.push({ i, anchor: a, el, obj, pt });
   });
+  // 크기·치수·회전 중심은 기본 자세로 잡고, 조절해 둔 자세는 그 뒤에 입힌다.
+  model.userData.setPose?.(state.pose);
+  $('#psim').hidden = !model.userData.setPose;
+  markSelected(); // 색상만 바꿔 다시 만든 경우 보던 포인트를 유지한다
   applyToggles();
   updateSize(sizeBounds.getSize(V(0, 0, 0)));
 
@@ -877,6 +900,7 @@ function buildModel({ animate = false, refit = false } = {}) {
     center.copy(c); radius = size.length() / 2;
     controls.minDistance = radius * 0.7; controls.maxDistance = radius * 14; // 휠로 맞춤 거리의 2배까지 축소하므로 여유 있게
   }
+  if (refit) baseFrame = { center: center.clone(), radius };
   if (animate) { intro = { t: performance.now(), d: 1100, r: -1.15 }; model.rotation.y = intro.r; }
 }
 
@@ -936,7 +960,7 @@ function applyToggles() {
   if (dimGroup) dimGroup.visible = state.dims;
   dimObjs.forEach((o) => (o.visible = state.dims));
   hotspots.forEach((h) => (h.obj.visible = state.points));
-  $$('#toolbar [data-toggle], #fsTools [data-toggle]').forEach((b) => b.classList.toggle('on', !!state[b.dataset.toggle]));
+  $$('#corner [data-toggle]').forEach((b) => { const on = !!state[b.dataset.toggle]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
 const _p = V(0, 0, 0), _n = V(0, 0, 0), _c = V(0, 0, 0), _q = new THREE.Quaternion();
@@ -945,68 +969,154 @@ function updateHotspots() {
     h.anchor.getWorldPosition(_p); h.anchor.getWorldQuaternion(_q);
     _n.copy(h.anchor.userData.n).applyQuaternion(_q);
     _c.copy(viewCam.position).sub(_p).normalize();
-    h.el.classList.toggle('back', _n.dot(_c) < -0.08);
+    h.el.classList.toggle('back', h.i !== selected && _n.dot(_c) < -0.08);
   }
 }
-function closeHotspots() { hotspots.forEach((h) => h.el.classList.remove('open')); $$('#pointList button').forEach((b) => b.classList.remove('on')); }
+
+// 선택한 포인트: 번호를 강조하고 설명 창을 띄운다. selected는 p.points의 순서(-1이면 없음).
+let selected = -1;
+const caption = $('#pointCaption');
+const selectedSpot = () => hotspots.find((h) => h.i === selected);
+function markSelected() {
+  hotspots.forEach((h) => { const on = h.i === selected; h.el.classList.toggle('open', on); h.el.firstChild.setAttribute('aria-expanded', on); });
+  $$('#pointList button').forEach((b, n) => b.classList.toggle('on', n === selected));
+  const pt = cur().points[selected];
+  caption.hidden = !pt; stageBody.classList.toggle('has-caption', !!pt);
+  if (pt) { caption.querySelector('b').textContent = `${selected + 1}. ${pt.t}`; caption.querySelector('span').textContent = pt.d; }
+}
+function closeHotspots() { if (selected < 0) return; selected = -1; region = null; markSelected(); }
 
 /* =====================================================================
-   7. 카메라 이동 (정면·측면·후면·하단·포인트)
+   7. 카메라 이동 (처음 시점·포인트 확대)
    ===================================================================== */
-const VIEWS = { home: [0.62, 1.2], front: [0, 1.42], side: [Math.PI / 2, 1.42], back: [Math.PI, 1.36], bottom: [0.45, 2.6] };
-const D2500_VIEWS = { home: [0.42, 1.46], front: [0, 1.51], side: [Math.PI / 2, 1.51], back: [Math.PI, 1.51] };
-function flyTo(target, theta, phi, r, dur = 850) {
+function flyTo(target, theta, phi, r, dur = 850, fov = baseFov) {
   const t0 = controls.target.clone(), s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0));
   let dTh = theta - s0.theta; dTh = Math.atan2(Math.sin(dTh), Math.cos(dTh));
-  tween = { start: performance.now(), dur, t0, t1: target.clone(), r0: s0.radius, r1: r, th0: s0.theta, th1: s0.theta + dTh, ph0: s0.phi, ph1: phi, f0: camera.fov, f1: baseFov };
+  tween = { start: performance.now(), dur, t0, t1: target.clone(), r0: s0.radius, r1: r, th0: s0.theta, th1: s0.theta + dTh, ph0: s0.phi, ph1: phi, f0: camera.fov, f1: fov };
 }
-function viewAngles(name) {
-  if (cur().id === 'd2500g' && D2500_VIEWS[name]) return D2500_VIEWS[name];
-  if (cur().spec.family === 'ronco' && name === 'home') return [-0.54, 1.27];
-  const view = cur().id === 'q1' && window.Q1_FIT?.views[name === 'home' ? 'quarter' : name];
-  return view ? [view.theta, view.phi] : VIEWS[name];
+// 제품별 처음 시점 [가로각, 세로각]
+function homeAngles() {
+  if (cur().id === 'd2500g') return [0.42, 1.46];
+  if (cur().spec.family === 'ronco') return [-0.54, 1.27];
+  const view = cur().id === 'q1' && window.Q1_FIT?.views.quarter;
+  return view ? [view.theta, view.phi] : [0.62, 1.2];
 }
-function applyViewPose(name) {
+function applyHomePose() {
   const base = cur().id === 'q1' && model?.getObjectByName('Q1 base assembly');
-  if (base && (name === 'front' || name === 'home')) base.rotation.y = name === 'front' ? 0 : 0.42;
+  if (base) base.rotation.y = 0.42;
 }
-function setView(name, dur) { focus = null; applyViewPose(name); const [th, ph] = viewAngles(name); flyTo(center, th, ph, fitDistance(), dur); }
-function placeCamera(name) {
-  applyViewPose(name);
-  const [th, ph] = viewAngles(name);
+function goHome(dur) { focus = null; applyHomePose(); const [th, ph] = homeAngles(); flyTo(center, th, ph, fitDistance(), dur); }
+function placeCamera() {
+  applyHomePose();
+  const [th, ph] = homeAngles();
   controls.target.copy(center);
   camera.position.setFromSpherical(new THREE.Spherical(fitDistance(), ph, th)).add(center);
   camera.lookAt(center);
   snapView(); // 바로 놓는 자리이므로 따라가지 않고 그대로 맞춘다
 }
+
+// ---------- 포인트 확대 (경동 스튜디오와 같은 방식) ----------
+// 포인트를 누르면 그 부위가 설명 창 옆(또는 아래) 빈 공간에 꽉 차도록 확대한다.
+// 볼 방향과 영역은 products.js 포인트의 zoom에서 정한다:
+//   { th, ph: 보는 방향(도) · w, h: 보여줄 영역(m) · dx, dy: 번호에서 영역 가운데까지(m, 화면 오른쪽·위) · dock: 'top'이면 설명 창을 늘 위에 둔다 }
+let focus = null, region = null, captionDock = 'right';
 function focusPoint(i) {
   const h = hotspots.find((x) => x.i === i); if (!h) return;
-  closeHotspots();
-  h.el.classList.add('open');
-  $$('#pointList button')[i]?.classList.add('on');
+  if (selected === i) { closeHotspots(); return; } // 같은 번호를 다시 누르면 닫는다
+  if (intro) { intro = null; model.rotation.y = 0; model.updateMatrixWorld(true); }
   if (!state.points) { state.points = true; applyToggles(); }
-  h.anchor.getWorldPosition(_p); h.anchor.getWorldQuaternion(_q);
-  const n = h.anchor.userData.n.clone().applyQuaternion(_q);
-  const curDir = camera.position.clone().sub(controls.target).normalize();
-  const dir = n.multiplyScalar(0.75).add(curDir.multiplyScalar(0.25)).normalize();
-  const s = new THREE.Spherical().setFromVector3(dir);
-  const tgt = _p.clone().lerp(center, 0.35);
-  flyTo(tgt, s.theta, THREE.MathUtils.clamp(s.phi, 0.35, 2.7), fitDistance() * 0.8);
-  focus = { t: null, d: 0, last: null };
+  selected = i; markSelected();
+  zoomToPoint(h);
 }
-// 포인트를 누르면 회전 중심이 그 부위로 옮겨 간다. 그 상태에서 휠로 축소하면
-// 거리에 비례해 회전 중심을 제품 가운데(center)로 되돌려, 다 축소했을 때 처음 화면처럼 잡히게 한다.
+// 떠 있는 UI가 캔버스를 가리는 폭
+function viewerInsets() {
+  const wr = wrap.getBoundingClientRect(), title = $('.stitle').getBoundingClientRect(), sim = simRect();
+  return { top: title.height ? title.bottom - wr.top + 12 : 12, left: 12, right: wr.right - $('#fsBtn').getBoundingClientRect().left + 12,
+    bottom: sim && sim.width > wr.width * 0.6 ? wr.bottom - sim.top + 12 : 12 }; // 모바일에서는 슬라이더가 아래쪽에 열린다
+}
+// 전체 화면에서 열려 있는 슬라이더 창의 자리 (없으면 null)
+function simRect() {
+  const r = stageBody.classList.contains('is-fs') && $('.sim-item.open .sim-panel')?.getBoundingClientRect();
+  return r && r.width ? r : null;
+}
+function zoomToPoint(h, dur = 850) {
+  if (!h) return;
+  const z = { th: 0, ph: 75, w: 0.3, h: 0.3, dx: 0, dy: 0, ...h.pt.zoom };
+  const th = THREE.MathUtils.degToRad(z.th), ph = THREE.MathUtils.degToRad(z.ph);
+  const right = V(Math.cos(th), 0, -Math.sin(th)), up = V(-Math.cos(ph) * Math.sin(th), Math.sin(ph), -Math.cos(ph) * Math.cos(th));
+  region = { right, up, z };
+  // 번호까지 함께 화면에 들어오게 한다 (번호 위치가 0, 0).
+  const x0 = Math.min(0, z.dx - z.w / 2), x1 = Math.max(0, z.dx + z.w / 2), y0 = Math.min(0, z.dy - z.h / 2), y1 = Math.max(0, z.dy + z.h / 2);
+  const W = wrap.clientWidth, H = wrap.clientHeight, inset = viewerInsets();
+  const bw = captionWidth(W, inset); caption.style.width = bw + 'px';
+  const freeW = W - inset.left - inset.right, freeH = H - inset.top - inset.bottom, sideW = freeW - bw - 40, belowH = Math.max(60, freeH - caption.offsetHeight - 48);
+  // 설명 창을 옆에 둘 때와 위에 둘 때 중 부위가 더 크게 보이는 쪽을 고른다.
+  const beside = sideW > 0 && z.dock !== 'top' ? Math.min(sideW * 0.8 / (x1 - x0), freeH * 0.8 / (y1 - y0)) : 0;
+  const below = Math.min(freeW * 0.8 / (x1 - x0), belowH * 0.88 / (y1 - y0));
+  const s = Math.max(beside, below); // px/m
+  captionDock = beside >= below ? 'right' : 'top';
+  const x = captionDock === 'right' ? inset.left + sideW / 2 : inset.left + freeW / 2;
+  const y = captionDock === 'right' ? inset.top + freeH / 2 : H - inset.bottom - belowH / 2;
+  h.anchor.getWorldPosition(_p);
+  const target = _p.clone().addScaledVector(right, (x0 + x1) / 2 - (x - W / 2) / s).addScaledVector(up, (y0 + y1) / 2 - (H / 2 - lift - y) / s);
+  // 제품 밖에 머물도록 거리는 휠 확대 한계(맞춤 거리 × 0.6)까지만 다가가고, 나머지는 화각을 좁혀 확대한다.
+  const base = THREE.MathUtils.degToRad(baseFov / 2), half = H / s / 2, near = fitDistance() * 0.6;
+  const a = Math.min(base, Math.atan(half / near));
+  flyTo(target, th, ph, half / Math.tan(a), dur, THREE.MathUtils.radToDeg(a * 2));
+  focus = { t: null, s0: 0, last: null };
+}
+
+// 높이·각도 슬라이더로 부품이 움직이면, 확대해 보던 부위를 카메라가 같이 따라간다. 따라갔으면 true.
+function followPoint(move) {
+  const before = focus && selectedSpot()?.anchor.getWorldPosition(V(0, 0, 0));
+  move();
+  const h = before && selectedSpot(); if (!h) return false;
+  const d = h.anchor.getWorldPosition(V(0, 0, 0)).sub(before);
+  if (tween) { tween.t0.add(d); tween.t1.add(d); } else { controls.target.add(d); camera.position.add(d); }
+  if (focus.last) { focus.t.add(d); focus.last.add(d); }
+  return true;
+}
+
+// 설명 창: 확대한 부위의 옆(right)이나 위(top)에 붙여 두고, 돌리거나 확대해도 따라가게 한다.
+function captionWidth(W, inset) { return Math.min(280, W - inset.right - 12); }
+function placeCaption() {
+  const h = selectedSpot();
+  if (!h || !region) { caption.style.visibility = 'hidden'; return; }
+  const W = wrap.clientWidth, H = wrap.clientHeight, inset = viewerInsets(), { right, up, z } = region;
+  const px = (v) => { v.project(viewCam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  h.anchor.getWorldPosition(_p);
+  const pin = px(_p.clone());
+  if (pin[0] < 0 || pin[0] > W || pin[1] < 0 || pin[1] > H) { caption.style.visibility = 'hidden'; return; }
+  const c = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => px(_p.clone().addScaledVector(right, z.dx + a * z.w / 2).addScaledVector(up, z.dy + b * z.h / 2)));
+  const bw = captionWidth(W, inset); caption.style.width = bw + 'px';
+  const bh = caption.offsetHeight, clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+  const [x, y] = captionDock === 'right' ? [Math.max(...c.map((v) => v[0]), pin[0] + 14) + 16, pin[1] - 26]
+    : [pin[0] - bw / 2, Math.min(...c.map((v) => v[1]), pin[1] - 14) - 16 - bh];
+  const left = clamp(x, 12, W - bw - inset.right), sim = simRect(), wr = wrap.getBoundingClientRect();
+  let top = clamp(y, 12, H - bh - inset.bottom);
+  // 열려 있는 슬라이더 창과 겹치면 그 위나 아래로 비켜 놓는다.
+  if (sim && left + bw > sim.left - wr.left && left < sim.right - wr.left && top + bh > sim.top - wr.top - 10 && top < sim.bottom - wr.top + 10) {
+    const above = sim.top - wr.top - bh - 10, under = sim.bottom - wr.top + 10;
+    top = above >= 12 && (top < above + bh / 2 || under + bh > H - 12) ? above : under;
+  }
+  caption.style.left = left + 'px';
+  caption.style.top = top + 'px';
+  caption.style.visibility = 'visible';
+}
+
+// 포인트를 누르면 회전 중심이 그 부위로 옮겨 간다. 그 상태에서 축소하면 보이는 범위(거리 × 화각)에 맞춰
+// 회전 중심을 제품 가운데(center)로 되돌려, 다 축소했을 때 처음 화면처럼 잡히게 한다.
 // 사용자가 직접 팬(이동)하면 그만둔다.
-let focus = null;
 const _ft = V(0, 0, 0);
 function relaxFocus() {
   if (!focus || tween) return;
-  const dist = camera.position.distanceTo(controls.target), D = fitDistance();
+  const span = camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   if (!focus.last) {
     // 포인트 이동이 끝났거나(또는 도중에 끊긴) 첫 프레임: 지금 위치를 기준으로 삼는다.
-    focus.t = controls.target.clone(); focus.d = Math.min(dist, D * 0.95); focus.last = focus.t.clone();
+    focus.t = controls.target.clone(); focus.s0 = span; focus.last = focus.t.clone();
   } else if (controls.target.distanceToSquared(focus.last) > 1e-10) { focus = null; return; }
-  const k = THREE.MathUtils.clamp((dist - focus.d) / (D - focus.d), 0, 1);
+  const end = Math.max(fitDistance() * Math.tan(THREE.MathUtils.degToRad(baseFov / 2)), focus.s0 * 1.3);
+  const k = THREE.MathUtils.smoothstep(span, focus.s0, end);
   _ft.copy(focus.t).lerp(center, k);
   camera.position.add(_ft).sub(controls.target);
   controls.target.copy(_ft); focus.last.copy(_ft);
@@ -1017,6 +1127,15 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 /* =====================================================================
    8. 렌더 루프
    ===================================================================== */
+// 카메라 이동을 now 시각의 자리로 놓는다. Infinity를 주면 곧바로 끝자리로 보낸다.
+function stepTween(now) {
+  const k = Math.min(1, (now - tween.start) / tween.dur), e = ease(k);
+  const tg = tween.t0.clone().lerp(tween.t1, e);
+  const sp = new THREE.Spherical(THREE.MathUtils.lerp(tween.r0, tween.r1, e), THREE.MathUtils.lerp(tween.ph0, tween.ph1, e), THREE.MathUtils.lerp(tween.th0, tween.th1, e));
+  camera.position.setFromSpherical(sp).add(tg); controls.target.copy(tg); camera.lookAt(tg);
+  if (tween.f0 !== tween.f1) { camera.fov = THREE.MathUtils.lerp(tween.f0, tween.f1, e); camera.updateProjectionMatrix(); zoomLogFov = Math.log(camera.fov); }
+  if (k >= 1) tween = null;
+}
 function loop(now) {
   requestAnimationFrame(loop);
   if (intro && model) {
@@ -1024,18 +1143,18 @@ function loop(now) {
     model.rotation.y = intro.r * (1 - e);
     if (k >= 1) intro = null;
   }
-  if (tween) {
-    const k = Math.min(1, (now - tween.start) / tween.dur), e = ease(k);
-    const tg = tween.t0.clone().lerp(tween.t1, e);
-    const sp = new THREE.Spherical(THREE.MathUtils.lerp(tween.r0, tween.r1, e), THREE.MathUtils.lerp(tween.ph0, tween.ph1, e), THREE.MathUtils.lerp(tween.th0, tween.th1, e));
-    camera.position.setFromSpherical(sp).add(tg); controls.target.copy(tg); camera.lookAt(tg);
-    if (tween.f0 !== tween.f1) { camera.fov = THREE.MathUtils.lerp(tween.f0, tween.f1, e); camera.updateProjectionMatrix(); zoomLogFov = Math.log(camera.fov); }
-    if (k >= 1) tween = null;
-  } else { controls.update(); relaxFocus(); }
+  if (poseAnim) {
+    const { key, from, to, start, dur } = poseAnim, k = THREE.MathUtils.clamp((now - start) / dur, 0, 1);
+    setControl(control(key), THREE.MathUtils.lerp(from, to, ease(k)));
+    if (k >= 1) poseAnim = null;
+  }
+  if (tween) stepTween(now);
+  else { controls.update(); relaxFocus(); }
   followCamera(now);
   updateHotspots();
   renderer.render(scene, viewCam);
   labels.render(scene, viewCam);
+  if (selected >= 0) placeCaption();
 }
 
 /* =====================================================================
@@ -1115,6 +1234,17 @@ function renderDetail() {
     $('#tsimCap').textContent = `슬라이더로 ${tilt.label || '상판'} 각도를 바꿔보세요 (각도 조절 범위 ${r.min}~${r.max}°)`;
   }
 
+  $('#psim').hidden = !p.spec.rig;
+  $('#psim').innerHTML = (p.spec.rig?.controls || []).map((c) => {
+    const v = state.pose[c.key] ?? c.default;
+    if (c.toggle) return `<div class="sim-item" data-sim="${c.key}" data-toggles><button class="cb sim-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></button>
+      <button class="toggle-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg><span></span><b></b></button></div>`;
+    return `<div class="sim-item" data-sim="${c.key}"><button class="cb sim-btn" type="button" title="${c.label}" aria-label="${c.label}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></button>
+      <div class="sim-panel"><div class="hsim-row"><label for="ps-${c.key}">${c.label}</label><output>${c.out(v)}</output></div><input type="range" id="ps-${c.key}" data-key="${c.key}" min="${c.min}" max="${c.max}" step="1" value="${v}"></div></div>`;
+  }).join('');
+  showSim(openSim);
+  $$('.hsim input[type=range]').forEach(paintRange);
+
   $('#phBig').innerHTML = `<img src="${imgURL(p)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('이미지를 불러오지 못했습니다'))">`;
   $('#phCap').textContent = p.referencePhoto ? '3D 모델에 사용한 제품 참고 사진입니다.' : '듀오백몰 상품 대표 이미지입니다. 3D 모델과 함께 실제 질감·색상을 비교해 보세요.';
   $('#phLink').href = window.DB_URL + p.pno;
@@ -1137,18 +1267,63 @@ function renderDetail() {
   $('#cta').href = window.DB_URL + p.pno;
 }
 
+// 전체 화면의 조절 기능 버튼: 한 번에 하나의 슬라이더만 연다. 일반 화면에서는 오른쪽 패널에 모두 펼쳐져 있다.
+let openSim = null;
+function showSim(key) {
+  openSim = key;
+  $$('.sim-item:not([data-toggles])').forEach((el) => {
+    const on = el.dataset.sim === key, b = el.querySelector('.sim-btn');
+    el.classList.toggle('open', on); b.classList.toggle('on', on); b.setAttribute('aria-expanded', on);
+  });
+  syncToggles();
+}
+// 열림·닫힘처럼 두 상태뿐인 기능(controls의 toggle): 버튼을 누르면 0↔1 사이를 부드럽게 움직인다.
+let poseAnim = null;
+const control = (key) => cur().spec.rig.controls.find((c) => c.key === key);
+const toggleValue = (key) => Math.round(poseAnim?.key === key ? poseAnim.to : state.pose[key] ?? control(key).default);
+function syncToggles() {
+  $$('.sim-item[data-toggles]').forEach((el) => {
+    const c = control(el.dataset.sim), on = toggleValue(c.key), wide = el.querySelector('.toggle-btn');
+    el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', !!on));
+    el.querySelector('.sim-btn').title = wide.children[1].textContent = c.action[on]; // 누르면 할 일
+    el.querySelector('.sim-btn').setAttribute('aria-label', c.action[on]);
+    wide.children[2].textContent = c.toggle[on]; // 지금 상태
+  });
+}
+function runToggle(key, to) {
+  poseAnim = { key, from: state.pose[key] ?? control(key).default, to, start: performance.now(), dur: 900 };
+  syncToggles();
+}
+
+// 제품의 크기·가운데가 바뀌면(책상 높이, 열린 도어) 보던 방향과 확대 정도를 지키며 카메라를 옮긴다.
+// 이동 중이었다면 먼저 끝자리로 보낸다(settleView). 도중에 끊으면 제품이 치우친 채 남는다.
+let baseFrame = null;
+function settleView() {
+  focus = null; if (tween) stepTween(Infinity);
+  if (intro) { intro = null; if (model) model.rotation.y = 0; }
+}
+function reframe(prevCenter, prevFit) {
+  const offset = camera.position.clone().sub(controls.target).multiplyScalar(fitDistance() / prevFit);
+  controls.target.add(center).sub(prevCenter);
+  camera.position.copy(controls.target).add(offset);
+}
+
 function selectProduct(id, { push = true } = {}) {
   if (!PRODUCTS.some((p) => p.id === id)) return;
-  state.id = id; state.opt = 0; state.deskH = null; state.deskW = null; state.tilt = null;
-  closeHotspots(); $('#infoPop').hidden = true;
+  state.id = id; state.opt = 0; state.deskH = null; state.deskW = null; state.tilt = null; state.pose = {}; openSim = null; poseAnim = null;
+  closeHotspots();
   renderList(); renderDetail();
   buildModel({ animate: true, refit: true });
-  setView('home', 900);
+  goHome(900);
   if (push) history.replaceState(null, '', '#' + id);
   $('.pcard.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
 }
 
+// 슬라이더 바에서 초록색으로 채울 비율
+function paintRange(r) { r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min)); }
+
 /* ---------- events ---------- */
+document.addEventListener('input', (e) => { if (e.target.matches('.hsim input[type=range]')) paintRange(e.target); });
 $('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.dataset.f; renderChips(); renderList(); });
 $('#q').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
 $('#plist').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) selectProduct(b.dataset.id); });
@@ -1158,71 +1333,88 @@ const pickOption = (e) => {
 };
 $('#swatches').addEventListener('click', pickOption);
 $('#fsColors').addEventListener('click', pickOption);
+$('#fsSim').addEventListener('click', (e) => {
+  const item = e.target.closest('.sim-btn')?.parentElement, key = item?.dataset.sim;
+  if (!key) return;
+  if ('toggles' in item.dataset) runToggle(key, 1 - toggleValue(key)); else showSim(key === openSim ? null : key);
+});
 $('#pointList').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) focusPoint(+b.dataset.pt); });
 $('#deskWidth').addEventListener('change', (e) => {
   state.deskW = Number(e.target.value) / 1000;
-  closeHotspots(); renderDetail(); buildModel({ refit: true }); setView('home', 450);
+  closeHotspots(); renderDetail(); buildModel({ refit: true }); goHome(450);
 });
 // 각도 시뮬레이션: 모델을 다시 만들지 않고 경첩만 돌린다(setupTilt).
 $('#tsimRange').addEventListener('input', (e) => {
   state.tilt = +e.target.value;
   $('#tsimOut').textContent = e.target.value + '°';
-  model?.userData.setTilt?.(state.tilt);
+  followPoint(() => model?.userData.setTilt?.(state.tilt));
 });
+// 조절 기능(헤드레스트·틸트·도어 등): 모델을 다시 만들지 않고 관절만 움직인다(setupRig).
+$('#psim').addEventListener('input', (e) => {
+  const v = +e.target.value, c = control(e.target.dataset.key);
+  e.target.closest('.sim-item').querySelector('output').textContent = c.out(v);
+  setControl(c, v);
+});
+$('#psim').addEventListener('click', (e) => {
+  const key = e.target.closest('.toggle-btn')?.parentElement.dataset.sim; if (key) runToggle(key, 1 - toggleValue(key));
+});
+function setControl(c, v) {
+  state.pose[c.key] = v;
+  const move = () => model?.userData.setPose?.(state.pose);
+  if (c.follow) followPoint(move); else move();
+  if (c.frame && baseFrame) {
+    if (selected < 0) settleView();
+    const prevCenter = center.clone(), prevFit = fitDistance(), { grow, z } = c.frame(v);
+    center.copy(baseFrame.center).z += z; radius = baseFrame.radius * grow;
+    if (selected < 0) reframe(prevCenter, prevFit);
+  }
+}
 $('#hsimRange').addEventListener('input', (e) => {
   state.deskH = e.target.value / 100;
   $('#hsimOut').textContent = e.target.value + ' cm';
   const prevCenter = center.clone(), refit = !!cur().spec.frameWidths;
   const prevFit = refit ? fitDistance() : 1;
   if (refit) {
-    focus = null; tween = null;
+    if (selected < 0) settleView();
     if (intro) { intro = null; if (model) model.rotation.y = 0; }
   }
-  updateDeskHeight({ refit });
-  if (refit) {
-    const shift = center.clone().sub(prevCenter);
-    const viewOffset = camera.position.clone().sub(controls.target).multiplyScalar(fitDistance() / prevFit);
-    controls.target.add(shift);
-    camera.position.copy(controls.target).add(viewOffset);
-  }
+  const followed = followPoint(() => updateDeskHeight({ refit }));
+  if (refit && !followed) reframe(prevCenter, prevFit);
 });
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return; state.tab = b.dataset.tab;
   $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
   $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== state.tab));
 });
-$('#fsTools').addEventListener('click', (e) => {
+$('#corner').addEventListener('click', (e) => {
   const b = e.target.closest('[data-toggle]'); if (!b) return;
   state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.points) closeHotspots(); applyToggles();
 });
-$('#toolbar').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.view) { closeHotspots(); setView(b.dataset.view); }
-  else if (b.dataset.toggle) { state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.points) closeHotspots(); applyToggles(); }
-  else if (b.dataset.act === 'reset') { closeHotspots(); intro = null; if (model) model.rotation.y = 0; setView('home'); }
-  else if (b.dataset.act === 'info') { $('#infoPop').hidden = !$('#infoPop').hidden; b.classList.toggle('on', !$('#infoPop').hidden); }
-});
-renderer.domElement.addEventListener('pointerdown', () => { $('#infoPop').hidden = true; $('[data-act=info]').classList.remove('on'); });
+$('.pc-close').addEventListener('click', () => { const pin = selectedSpot()?.el.firstChild; closeHotspots(); pin?.focus(); });
+// 빈 곳을 누르면(끌지 않고) 설명 창을 닫는다.
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = e.isPrimary ? [e.clientX, e.clientY] : null; });
+renderer.domElement.addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5) closeHotspots(); downAt = null; });
 
 // 전체 화면: 3D 영역(.stage-body)만 브라우저 전체 화면으로 띄운다.
 // 전체 화면 API가 없거나 막힌 브라우저(아이폰 Safari 등)에서는 화면을 꽉 채우는 고정 배치로 대신한다.
-const stageBody = $('.stage-body'), fsBtn = $('#fsBtn');
+const fsBtn = $('#fsBtn');
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
 function setPseudoFs(on) { stageBody.classList.toggle('pseudo-fs', on); document.documentElement.classList.toggle('no-scroll', on); syncFs(); }
 function syncFs() {
   if (fsElement() === stageBody && stageBody.classList.contains('pseudo-fs')) { stageBody.classList.remove('pseudo-fs'); document.documentElement.classList.remove('no-scroll'); }
   const on = fsElement() === stageBody || stageBody.classList.contains('pseudo-fs');
-  // is-fs: 전체 화면에서는 모델·포인트만 남기고 제목·안내·툴바를 숨긴다(경동 스튜디오와 같은 화면).
+  // is-fs: 전체 화면에서는 모델·포인트·오른쪽 도구만 남기고 제목·안내를 숨긴다(경동 스튜디오와 같은 화면).
   if (stageBody.classList.contains('is-fs') !== on) {
     const prevFit = fitDistance();
     stageBody.classList.toggle('is-fs', on);
     // 높이·각도 슬라이더는 복사하지 않고 그 자리를 옮긴다(이벤트·값이 그대로 유지된다).
-    if (on) $('#fsSim').append($('#hsim'), $('#tsim'));
-    else { $('#dSizeNote').after($('#hsim'), $('#tsim')); $('#infoPop').hidden = true; $('[data-act=info]').classList.remove('on'); }
+    if (on) $('#fsSim').append($('#hsim'), $('#tsim'), $('#psim'));
+    else { $('#dSizeNote').after($('#hsim'), $('#tsim'), $('#psim')); showSim(null); }
     resize();
     // 화면 비율이 바뀌었으니 보던 방향은 그대로 두고 거리만 새 화면에 맞춘다(모바일에서 책상 양끝이 잘리지 않게).
     const k = fitDistance() / prevFit;
-    camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);
+    if (!focus || selected < 0) camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);
   }
   fsBtn.classList.toggle('on', on);
   fsBtn.title = on ? '전체 화면 닫기' : '전체 화면';
@@ -1243,7 +1435,7 @@ document.addEventListener('webkitfullscreenchange', syncFs);
 document.addEventListener('keydown', (e) => {
   const typing = e.target.matches('input, textarea, select');
   if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); return; }
-  if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); $('#infoPop').hidden = true; if (stageBody.classList.contains('pseudo-fs')) setPseudoFs(false); return; }
+  if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); if (stageBody.classList.contains('pseudo-fs')) setPseudoFs(false); return; }
   if (typing) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const list = visible(), i = list.findIndex((p) => p.id === state.id);
@@ -1258,7 +1450,7 @@ if (PRODUCTS.some((p) => p.id === startId)) state.id = startId;
 renderChips(); renderList(); renderDetail();
 resize();
 buildModel({ animate: true, refit: true });
-placeCamera('home');
+placeCamera();
 requestAnimationFrame(loop);
 requestAnimationFrame(() => { if (model) $('#loading').classList.add('done'); });
 </script>
