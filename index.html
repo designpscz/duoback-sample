@@ -74,7 +74,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 13-13 5 5L8 21l-5-5Zm10-10 2 2m-5 1 2 2m-5 1 2 2m-5 1 2 2"/></svg></button>
             <button class="cb on" type="button" data-toggle="points" title="포인트" aria-label="포인트" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></button>
-            <!-- 전체 화면에서만: (있으면) 조절 기능 버튼 + 색상 옵션. 조절 기능 버튼을 누르면 슬라이더가 열린다 -->
+            <!-- (있으면) 조절 기능 버튼 + 색상 옵션. 조절 기능 버튼을 누르면 슬라이더가 열린다 -->
             <div class="fs-sim" id="fsSim"></div>
             <div class="fs-colors" id="fsColors" role="group" aria-label="색상 옵션"></div>
           </div>
@@ -1029,15 +1029,20 @@ function focusPoint(i) {
   selected = i; markSelected();
   zoomToPoint(h);
 }
+// 화면 도구의 왼쪽 끝. 일반 화면이 낮으면 버튼이 두 줄이 되므로 가장 왼쪽 버튼을 잰다.
+function toolsLeft() {
+  if (stageBody.classList.contains('is-fs')) return $('#fsBtn').getBoundingClientRect().left;
+  return Math.min(...$$('#corner > .cb, #fsSim .sim-btn, #fsColors .sw').map((b) => b.getBoundingClientRect()).filter((r) => r.width).map((r) => r.left));
+}
 // 떠 있는 UI가 캔버스를 가리는 폭
 function viewerInsets() {
   const wr = wrap.getBoundingClientRect(), title = $('.stitle').getBoundingClientRect(), sim = simRect();
-  return { top: title.height ? title.bottom - wr.top + 12 : 12, left: 12, right: wr.right - $('#fsBtn').getBoundingClientRect().left + 12,
+  return { top: title.height ? title.bottom - wr.top + 12 : 12, left: 12, right: wr.right - toolsLeft() + 12,
     bottom: sim && sim.width > wr.width * 0.6 ? wr.bottom - sim.top + 12 : 12 }; // 모바일에서는 슬라이더가 아래쪽에 열린다
 }
-// 전체 화면에서 열려 있는 슬라이더 창의 자리 (없으면 null)
+// 화면 도구에서 열려 있는 슬라이더 창의 자리 (없으면 null)
 function simRect() {
-  const r = stageBody.classList.contains('is-fs') && $('.sim-item.open .sim-panel')?.getBoundingClientRect();
+  const r = $('#fsSim .sim-item.open .sim-panel')?.getBoundingClientRect();
   return r && r.width ? r : null;
 }
 function zoomToPoint(h, dur = 850) {
@@ -1208,7 +1213,7 @@ function renderDetail() {
   $('#dTags').innerHTML = p.tags.map((t) => `<span>${esc(t)}</span>`).join('');
   $('#optName').textContent = opt.name;
   $('#swatches').innerHTML = p.options.map((o, i) => `<button class="sw${i === state.opt ? ' on' : ''}" data-opt="${i}" title="${esc(o.name)}"><i style="background:${o.sw}"></i>${esc(o.name)}</button>`).join('');
-  // 전체 화면용 색상 선택 바: 옵션이 2개 이상일 때만 채운다.
+  // 화면 도구의 색상 선택 버튼: 옵션이 2개 이상일 때만 채운다.
   $('#fsColors').innerHTML = p.options.length > 1 ? $('#swatches').innerHTML : '';
   $('#pointList').innerHTML = p.points.map((pt, i) => `<li><button data-pt="${i}"><span class="n">${i + 1}</span><span><b>${esc(pt.t)}</b><span>${esc(pt.d)}</span></span></button></li>`).join('');
 
@@ -1243,6 +1248,7 @@ function renderDetail() {
     return `<div class="sim-item" data-sim="${c.key}"><button class="cb sim-btn" type="button" title="${c.label}" aria-label="${c.label}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></button>
       <div class="sim-panel"><div class="hsim-row"><label for="ps-${c.key}">${c.label}</label><output>${c.out(v)}</output></div><input type="range" id="ps-${c.key}" data-key="${c.key}" min="${c.min}" max="${c.max}" step="1" value="${v}"></div></div>`;
   }).join('');
+  mirrorSims();
   showSim(openSim);
   $$('.hsim input[type=range]').forEach(paintRange);
 
@@ -1268,7 +1274,25 @@ function renderDetail() {
   $('#cta').href = window.DB_URL + p.pno;
 }
 
-// 전체 화면의 조절 기능 버튼: 한 번에 하나의 슬라이더만 연다. 일반 화면에서는 오른쪽 패널에 모두 펼쳐져 있다.
+// 3D 화면 도구의 조절 기능: 정보 패널의 슬라이더를 복사해 두고 값을 서로 맞춘다. 실제 처리는 패널 쪽 슬라이더가 맡는다.
+function mirrorSims() {
+  $('#fsSim').replaceChildren(...['#hsim', '#tsim', '#psim'].map((s) => {
+    const copy = $(s).cloneNode(true);
+    [copy, ...$$('[id]', copy)].forEach((el) => { el.id = 'fs-' + el.id; });
+    $$('label[for]', copy).forEach((el) => { el.htmlFor = 'fs-' + el.htmlFor; });
+    return copy;
+  }));
+}
+function syncSim(r) {
+  if (r.closest('#fsSim')) {
+    const src = document.getElementById(r.id.slice(3)); src.value = r.value;
+    src.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  const copy = document.getElementById('fs-' + r.id), out = (el) => el.closest('.sim-panel').querySelector('output');
+  copy.value = r.value; out(copy).textContent = out(r).textContent; paintRange(copy);
+}
+// 화면 도구의 조절 기능 버튼은 한 번에 하나의 슬라이더만 연다. 정보 패널에는 모두 펼쳐져 있다.
 let openSim = null;
 function showSim(key) {
   openSim = key;
@@ -1324,7 +1348,7 @@ function selectProduct(id, { push = true } = {}) {
 function paintRange(r) { r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min)); }
 
 /* ---------- events ---------- */
-document.addEventListener('input', (e) => { if (e.target.matches('.hsim input[type=range]')) paintRange(e.target); });
+document.addEventListener('input', (e) => { if (e.target.matches('.hsim input[type=range]')) { paintRange(e.target); syncSim(e.target); } });
 $('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.dataset.f; renderChips(); renderList(); });
 $('#q').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
 $('#plist').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) selectProduct(b.dataset.id); });
@@ -1409,9 +1433,6 @@ function syncFs() {
   if (stageBody.classList.contains('is-fs') !== on) {
     const prevFit = fitDistance();
     stageBody.classList.toggle('is-fs', on);
-    // 높이·각도 슬라이더는 복사하지 않고 그 자리를 옮긴다(이벤트·값이 그대로 유지된다).
-    if (on) $('#fsSim').append($('#hsim'), $('#tsim'), $('#psim'));
-    else { $('#dSizeNote').after($('#hsim'), $('#tsim'), $('#psim')); showSim(null); }
     resize();
     // 화면 비율이 바뀌었으니 보던 방향은 그대로 두고 거리만 새 화면에 맞춘다(모바일에서 책상 양끝이 잘리지 않게).
     const k = fitDistance() / prevFit;

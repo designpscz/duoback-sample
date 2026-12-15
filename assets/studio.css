@@ -99,15 +99,17 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .stage-body.is-fs .fs-badge{display:flex}
 .stage-body.is-fs .stitle,.stage-body.is-fs .note,.stage-body.is-fs .stage-bottom{display:none!important}
 .stage-body.is-fs .stage-top{top:25px;right:25px;z-index:103} /* 열린 슬라이더가 포인트 번호·설명 창보다 위에 오게 */
-/* 전체 화면에서는 도구 아이콘 아래에 조절 기능 버튼과 색상 옵션(동그라미만, 이름은 툴팁·스크린리더로)이 이어진다 */
-.fs-colors,.fs-sim{display:none}
-.stage-body.is-fs .fs-colors:not(:empty){display:flex;flex-direction:column;gap:8px}
+/* 열린 슬라이더는 일반 화면에서도 포인트 번호보다 위에 온다 */
+.stage-top:has(.sim-item.open){z-index:103}
+/* 도구 아이콘 아래에 조절 기능 버튼과 색상 옵션(동그라미만, 이름은 툴팁·스크린리더로)이 이어진다 */
+.fs-colors{display:flex;flex-direction:column;gap:8px}
+.fs-colors:empty{display:none}
 .fs-colors .sw{display:flex;justify-content:center;gap:0;font-size:0}
 .fs-colors .sw.on{background:var(--teal-50)}
-/* 조절 기능: 일반 화면에서는 정보 패널에 슬라이더로 펼쳐지고, 전체 화면에서는 아이콘 버튼이 되어 누르면 왼쪽에 슬라이더가 열린다 */
+/* 조절 기능: 정보 패널에는 슬라이더로 펼쳐져 있고, 화면 도구에서는 아이콘 버튼을 누르면 왼쪽에 슬라이더가 열린다 */
 .sim-btn{display:none}
-.stage-body.is-fs .fs-sim{display:flex;flex-direction:column;gap:8px}
-.stage-body.is-fs .fs-sim:not(:has(.hsim:not([hidden]))){display:none}
+.fs-sim{display:flex;flex-direction:column;gap:8px}
+.fs-sim:not(:has(.hsim:not([hidden]))){display:none}
 .fs-sim .hsim:not([hidden]){display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
 .fs-sim .sim-item{position:relative}
 .fs-sim .sim-btn{display:grid}
@@ -116,14 +118,28 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .fs-sim .cap{display:none}
 /* 좁은 화면: 슬라이더가 모델을 가리지 않게 하단 가운데에 연다 */
 @media (max-width:640px){
-  .fs-sim .sim-panel{position:fixed;left:14px;right:14px;top:auto;bottom:28px;transform:none;width:auto;max-width:340px;margin:0 auto}
+  .stage-body.is-fs .fs-sim .sim-panel{position:fixed;left:14px;right:14px;top:auto;bottom:28px;transform:none;width:auto;max-width:340px;margin:0 auto}
 }
 /* 낮은 화면(휴대폰 가로): 색상을 한 줄로 놓아 아래로 넘치지 않게 한다 */
 @media (max-height:560px){
   .stage-body.is-fs .stage-top{top:12px;right:12px}
-  .stage-body.is-fs .fs-colors:not(:empty){flex-direction:row}
-  .fs-sim .hsim:not([hidden]){flex-direction:row}
-  .fs-sim .sim-panel{position:fixed;left:12px;right:auto;top:auto;bottom:30px;transform:none;width:240px}
+  .stage-body.is-fs .fs-colors{flex-direction:row}
+  .stage-body.is-fs .fs-sim .hsim:not([hidden]){flex-direction:row}
+  .stage-body.is-fs .fs-sim .sim-panel{position:fixed;left:12px;right:auto;top:auto;bottom:30px;transform:none;width:240px}
+}
+/* 낮은 노트북 화면: 버튼이 가장 많은 제품도 일반 화면에 다 들어오게 간격을 줄인다 */
+@media (max-height:800px){
+  .stage-body:not(.is-fs) :is(.corner,.fs-sim,.fs-sim .hsim:not([hidden]),.fs-colors){gap:5px}
+}
+/* 일반 화면의 3D 영역이 낮을 때(휴대폰 등): 버튼이 아래로 넘치면 왼쪽에 한 줄을 더 만들고, 슬라이더는 도구 왼쪽 하단에 연다 */
+@media (max-width:640px),(max-width:1040px) and (max-height:840px){
+  .stage-body:not(.is-fs) .stage-top{bottom:14px}
+  .stage-body:not(.is-fs) .stage-actions{align-self:stretch}
+  .stage-body:not(.is-fs) .corner{flex:1;min-height:0;width:40px;display:grid;gap:5px 8px;grid-template-rows:repeat(auto-fill,40px);grid-auto-flow:column;align-content:start;direction:rtl}
+  .stage-body:not(.is-fs) :is(.fs-sim:has(.hsim:not([hidden])),.fs-sim .hsim:not([hidden]),.fs-colors:not(:empty)){display:contents}
+  .stage-body:not(.is-fs) .fs-sim .sim-item{position:static}
+  .stage-body:not(.is-fs) .fs-sim .sim-panel{direction:ltr;left:0;right:48px;top:auto;bottom:0;transform:none;width:auto;max-width:340px;margin:0 auto}
+  .stage-body:has(.sim-item.open) .hint{visibility:hidden}
 }
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted);z-index:2;background:#fff;transition:opacity .4s}
 .loading.done{opacity:0;pointer-events:none}
