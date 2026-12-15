@@ -65,7 +65,7 @@ window.PRICE_DATE = '12.08';
       dims: { W: 665, D: 542, H: [1150, 1210], note: '제공 도면 기준 · 좌판 폭 487 · 좌면 높이 420 / 480 mm' },
       // 3D: Q1 블랙 GLB (Draco 압축, 단위 m). 로드 실패 시 아래 chair() 값으로 코드 모델을 그린다.
       spec: { ...chair({ family: 'q', seatW: 0.51, seatD: 0.465, seatH: 0.49, back: { type: 'mesh', w: 0.435, h: 0.69, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.226, headH: 0.133, headGap: 0.019 }),
-        glb: 'Q1_BLACK_GLB', glbScript: 'assets/q1-black-glb.js', glbScale: 1,
+        glb: 'assets/models/q1-black.glb', glbScale: 1,
         // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
         glbAnchors: {
           headrest: ['Headrest | sculpted black front and wrapped sides', [0.5, 0.55, 1], [0, 0.2, 1]],
@@ -166,7 +166,7 @@ window.PRICE_DATE = '12.08';
       spec: chair({
         family: 'study', seatW: 0.45, seatD: 0.44, seatH: 0.45, base: 'sled', arms: null,
         back: { type: 'dual', pw: 0.18, ph: 0.34 },
-        glb: 'SPLIT_BACK_CHAIR_GLB', glbScript: 'assets/split-back-chair-glb.js', glbScale: 0.1,
+        glb: 'assets/models/split-back-chair.glb', glbScale: 0.1,
         glbAnchors: {
           seat: ['Waterfall_seat_|_upholstered_cushion', [0.36, 1, 0.57], [0, 1, 0.5]],
           seatfront: ['Waterfall_seat_|_upholstered_cushion', [0.63, 0.45, 1], [0, 0.1, 1]],
@@ -202,7 +202,7 @@ window.PRICE_DATE = '12.08';
       ],
       // 3D: DESK-1400 GLB (단위 ×0.1 = m, 약 140×60×72 cm). 로드 실패 시 W·D·H로 코드 모델을 그린다.
       spec: { kind: 'desk', type: 'fixed', W: 1.4, D: 0.6, H: 0.72,
-        glb: 'DESK_1400_GLB', glbScript: 'assets/desk-1400-glb.js', glbScale: 0.1,
+        glb: 'assets/models/desk-1400.glb', glbScale: 0.1,
         glbAnchors: {
           corner: ['상판_1', [0.99, 1, 0.97], [0.6, 0.6, 1]],
           top: ['상판_1', [0.3, 1, 0.6], [0, 1, 0.35]],
@@ -261,7 +261,7 @@ window.PRICE_DATE = '12.08';
       ],
       // 3D: SIDE-TABLE-700 GLB (단위 ×0.1 = m, 커피잔·펼친 책 소품 포함). 로드 실패 시 아래 W·D·H로 코드 모델을 그린다.
       spec: { kind: 'desk', type: 'side', W: 0.8, D: 0.4, H: 0.74, tilt: 0.32,
-        glb: 'SIDE_TABLE_700_GLB', glbScript: 'assets/side-table-700-glb.js', glbScale: 0.1,
+        glb: 'assets/models/side-table-700.glb', glbScale: 0.1,
         // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
         glbAnchors: {
           top: ['왼쪽_기울임_판', [0.5, 0.5, 0.5], [0, 0.55, 0.84]],
@@ -303,7 +303,7 @@ window.PRICE_DATE = '12.08';
       dims: { W: 800, D: 300, H: 1058, note: '제품 도면 기준' },
       // 3D: MAPLE-CABINET GLB (단위 ×0.1 = m, 약 80×30×106 cm). 로드 실패 시 W·D·H 상자로 대체.
       spec: { kind: 'desk', type: 'cabinet', W: 0.8, D: 0.3, H: 1.06,
-        glb: 'MAPLE_CABINET_GLB', glbScript: 'assets/maple-cabinet-glb.js', glbScale: 0.1,
+        glb: 'assets/models/maple-cabinet.glb', glbScale: 0.1,
         // 원본 메이플 텍스처가 사진보다 회색빛이라 따뜻한 톤을 곱한다 (사진 도어 평균 #e5d4b5 기준).
         glbTint: { 'Natural maple': '#ffdfa3' },
         glbAnchors: {

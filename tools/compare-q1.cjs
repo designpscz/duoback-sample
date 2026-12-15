@@ -45,7 +45,7 @@ fs.writeFileSync(path.join(__dirname,'q1-compare.html'),`<!doctype html><html la
 <p id="status"></p><div class="zooms"><figure><h2>실물 목받침 확대</h2><div class="zoom"><img class="reference" alt="실물 목받침"></div></figure><figure><h2>3D 목받침 확대</h2><div class="zoom"><img id="zoomModel" alt="3D 목받침"></div></figure></div>
 <p>첨부한 두 사진을 기준으로 형태와 비율을 조정한 모델입니다. 사진의 조명과 배경은 3D 형상에 포함하지 않습니다.</p>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="../assets/q1-reference-parts.js"></script><script src="../assets/q1-fit-data.js"></script><script src="../assets/products.js"></script><script src="../assets/q1-model.js"></script><script src="../assets/chair-models.js"></script><script type="module">${script}</script></html>`);
+<script src="../assets/q1-reference-parts.js"></script><script src="../assets/q1-fit-data.js"></script><script src="../assets/products.js"></script><script src="../assets/q1-model.js"></script><script src="../assets/chair-models.js"></script><script src="../assets/desk-models.js"></script><script src="../assets/shelf-books.js"></script><script type="module">${script}</script></html>`);
 fs.writeFileSync(path.join(__dirname,'compare-syntax.mjs'),script);
 console.log('Generated front and quarter Q1 comparison using production assets.');
 

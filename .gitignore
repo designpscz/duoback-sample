@@ -1,3 +1,5 @@
 .claude/
 .DS_Store
 Thumbs.db
+# 더블클릭용 HTML (npm run build 로 만든다)
+듀오백_3D_제품스튜디오.html

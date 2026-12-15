@@ -11,7 +11,7 @@ const review = `<!doctype html><meta charset="utf-8"><title>3D 모델 검증</ti
 <style>body{font:14px sans-serif;margin:12px;color:#24272a}#result{white-space:pre-wrap;background:#edf8f5;padding:12px}#board{position:relative;width:1500px}canvas{display:block}article{position:absolute;width:300px;height:360px;box-sizing:border-box;border:1px solid #ddd;pointer-events:none}h3{margin:8px;font-size:15px}article img{position:absolute;right:2px;bottom:2px;width:112px;height:112px;object-fit:contain}small{position:absolute;bottom:116px;right:6px;color:#777}</style>
 <h1>공식 사진 / 3D 모델 검증</h1><pre id="result">검증 중…</pre><div id="board"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="../assets/q1-reference-parts.js"></script><script src="../assets/q1-fit-data.js"></script><script src="../assets/products.js"></script><script src="../assets/q1-model.js"></script><script src="../assets/chair-models.js"></script>
+<script src="../assets/q1-reference-parts.js"></script><script src="../assets/q1-fit-data.js"></script><script src="../assets/products.js"></script><script src="../assets/q1-model.js"></script><script src="../assets/chair-models.js"></script><script src="../assets/desk-models.js"></script><script src="../assets/shelf-books.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';

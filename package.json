@@ -1,0 +1,7 @@
+{
+  "name": "duoback-product-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "듀오백 3D 제품 스튜디오",
+  "scripts": {"start": "node tools/serve.cjs", "build": "node build-standalone.cjs"}
+}
