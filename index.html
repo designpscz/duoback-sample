@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>듀오백 3D 제품 스튜디오</title>
+<script>
+  // index.html?view#q1 : 상세페이지 안에 넣을 때. 제품 목록·정보 패널 없이 3D 화면만 보인다.
+  if (/[?&]view\b/.test(location.search)) document.documentElement.classList.add('embed');
+  if (/[?&]pdp\b/.test(location.search)) document.documentElement.classList.add('pdp');
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="assets/studio.css?v=__V__">
 <script src="assets/q1-reference-parts.js?v=__V__"></script>
@@ -172,6 +177,7 @@
       <p class="best" id="pBest"></p>
       <p class="popt" id="pOpt"></p>
       <a class="cta" id="cta" target="_blank" rel="noopener"><span>이 옵션 구매하러 가기</span><span aria-hidden="true">↗</span></a>
+      <a class="cta sub" id="detailLink" target="_blank" rel="noopener" hidden><span>샘플 상세페이지 보기</span><span aria-hidden="true">↗</span></a>
       <p class="fine">배송비·최종 혜택은 구매페이지에서 확인하세요.</p>
     </div>
   </aside>
@@ -187,8 +193,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const PRODUCTS = window.PRODUCTS;
+const EMBED = document.documentElement.classList.contains('embed');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+if (EMBED) {
+  $('.vhead h1').textContent = '360° 제품 살펴보기';
+  $('.vhead .lead').textContent = '드래그해서 제품을 돌려보고, 색상과 조절 기능을 확인해 보세요.';
+  $('.stage-actions > .note').textContent = '전체 화면에서 더 자세히 살펴보세요.';
+}
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const won = (n) => n.toLocaleString('ko-KR') + '원';
 const imgURL = (p) => p.referencePhoto || window.DB_IMG + p.img;
@@ -523,24 +535,28 @@ function snapView() { view.ready = false; }
 let baseFov = 30, zoomLogFov = Math.log(30);
 function setBaseFov(f) { baseFov = f; zoomLogFov = Math.log(f); camera.fov = f; camera.updateProjectionMatrix(); }
 wrap.addEventListener('wheel', (e) => {
-  e.preventDefault(); e.stopPropagation(); // OrbitControls 휠 확대 대신 이 계산을 쓴다
+  e.stopPropagation(); // OrbitControls 휠 확대 대신 이 계산을 쓴다
+  const inPage = EMBED && !e.ctrlKey && !fsElement() && !stageBody.classList.contains('pseudo-fs');
+  if (!inPage) e.preventDefault();
   const i = e.deltaY * (e.deltaMode === 1 ? 18 : 1) * 0.04 / 30;
   if (!i) return;
-  tween = null;
   const off = _go.copy(camera.position).sub(controls.target), r = off.length();
   const fit = fitDistance(), home = fit * 1.05, far = fit * 2;
   // 작은 부위 포인트는 휠 한계보다 더 확대돼 있을 수 있다. 그때는 지금 화각을 한계로 삼아 화면이 튀지 않게 한다.
   const minLF = Math.min(Math.log(baseFov * 12 / 30), zoomLogFov), maxLF = Math.log(baseFov);
-  let nr;
-  if (zoomLogFov >= maxLF - 1e-6 && (r > home + 1e-6 || (i > 0 && r >= home - 1e-6))) {
+  let nr, lf = zoomLogFov;
+  if (zoomLogFov >= maxLF - 1e-6 && (r > home + 1e-6 || (i > 0 && (EMBED || r >= home - 1e-6)))) {
     // 처음 화면보다 바깥 구간: 거리만 log 단위로 바꾼다(0.133 × 1.4 → 한 칸 약 1.2배).
-    nr = THREE.MathUtils.clamp(r * Math.exp(i * 1.4), home, Math.max(far, r));
+    nr = THREE.MathUtils.clamp(r * Math.exp(i * 1.4), Math.min(home, r), Math.max(far, r));
   } else {
     const minR = Math.min(r, fit * 0.6), maxR = Math.max(r, home);
     const p = ((i > 0 ? maxR : minR) - r) / ((i > 0 ? maxLF : minLF) - zoomLogFov);
     nr = THREE.MathUtils.clamp(r + i * (isFinite(p) ? p : 2 * (maxR - minR)), minR, maxR);
-    zoomLogFov = THREE.MathUtils.clamp(zoomLogFov + i, minLF, maxLF);
+    lf = THREE.MathUtils.clamp(zoomLogFov + i, minLF, maxLF);
   }
+  // 상세페이지 안: 끝까지 축소하거나 확대한 뒤에는 휠을 페이지에 넘겨 스크롤이 이어지게 한다.
+  if (inPage) { if (Math.abs(nr - r) < r * 1e-4 && Math.abs(lf - zoomLogFov) < 1e-4) return; e.preventDefault(); }
+  tween = null; zoomLogFov = lf;
   camera.position.copy(controls.target).addScaledVector(off.normalize(), nr);
   camera.fov = Math.exp(zoomLogFov); camera.updateProjectionMatrix();
 }, { capture: true, passive: false });
@@ -922,8 +938,15 @@ function stepTween(now) {
   if (tween.f0 !== tween.f1) { camera.fov = THREE.MathUtils.lerp(tween.f0, tween.f1, e); camera.updateProjectionMatrix(); zoomLogFov = Math.log(camera.fov); }
   if (k >= 1) tween = null;
 }
+let onScreen = true; // 상세페이지 안에서 화면 밖으로 나가면 그리기를 쉰다. 축소해 둔 의자는 처음 크기로 돌려놓는다.
+if (EMBED) new IntersectionObserver((es) => {
+  onScreen = es.at(-1).isIntersecting;
+  const home = fitDistance() * 1.05, off = _go.copy(camera.position).sub(controls.target);
+  if (!onScreen && model && off.length() > home) { camera.position.copy(controls.target).addScaledVector(off.normalize(), home); snapView(); }
+}).observe(wrap);
 function loop(now) {
   requestAnimationFrame(loop);
+  if (!onScreen) return;
   if (intro && model) {
     const k = Math.min(1, (now - intro.t) / intro.d), e = 1 - Math.pow(1 - k, 3);
     model.rotation.y = intro.r * (1 - e);
@@ -1052,6 +1075,8 @@ function renderDetail() {
   $('#pBest').textContent = p.best ? `최대혜택가 ${won(p.best)}` : '';
   $('#pOpt').textContent = `${p.code} · ${opt.name}`;
   $('#cta').href = window.DB_URL + p.pno;
+  $('#detailLink').hidden = !p.detail;
+  if (p.detail) $('#detailLink').href = p.detail;
 }
 
 // 3D 화면 도구의 조절 기능: 정보 패널의 슬라이더를 복사해 두고 값을 서로 맞춘다. 실제 처리는 패널 쪽 슬라이더가 맡는다.
@@ -1236,9 +1261,9 @@ document.addEventListener('fullscreenchange', syncFs);
 document.addEventListener('webkitfullscreenchange', syncFs);
 document.addEventListener('keydown', (e) => {
   const typing = e.target.matches('input, textarea, select');
-  if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); return; }
+  if (e.key === '/' && !typing && !EMBED) { e.preventDefault(); $('#q').focus(); return; }
   if (e.key === 'Escape') { if (typing) e.target.blur(); closeHotspots(); if (stageBody.classList.contains('pseudo-fs')) setPseudoFs(false); return; }
-  if (typing) return;
+  if (typing || EMBED) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const list = visible(), i = list.findIndex((p) => p.id === state.id);
     const n = list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length];

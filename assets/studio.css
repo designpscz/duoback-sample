@@ -249,6 +249,9 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
 .popt{font-size:12px;color:var(--muted);margin-top:6px}
 .cta{margin-top:12px;height:54px;border-radius:12px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:16px;font-weight:700;text-decoration:none;transition:background .15s}
 .cta:hover{background:#178f83}
+.cta.sub{margin-top:8px;background:var(--panel);color:var(--teal-ink);box-shadow:inset 0 0 0 1px var(--teal)}
+.cta.sub:hover{background:var(--teal-50)}
+.cta[hidden]{display:none}
 .fine{font-size:11px;color:var(--muted);margin-top:8px}
 
 /* ---------- responsive ---------- */
@@ -287,3 +290,13 @@ kbd{font:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);
   .buy{padding:14px 16px 16px}
   .hs .hcard{width:180px}
 }
+
+/* ---------- 상세페이지 안에 넣은 화면 (index.html?view) : 가운데 3D 영역만 ---------- */
+.embed,.embed body{height:100%;overflow:hidden;background:#fff}
+.embed :is(.topbar,.finder,.detail){display:none}
+.embed .studio{display:block;height:100%;min-height:0;padding:0}
+.embed .viewer{height:100%}
+.embed .stage{flex:1;border:0;border-radius:0}
+.embed .stage-body{flex:1;height:auto;min-height:0}
+.embed .stage-body:not(.is-fs) .canvas-wrap canvas{touch-action:pan-y!important} /* 세로로 밀면 페이지가 넘어가고, 가로로 밀면 의자가 돈다 */
+.embed.pdp .vhead,.embed.pdp .stage-actions>.note{display:none} /* 상세페이지의 제목과 안내는 부모 페이지에서 보여준다. */
