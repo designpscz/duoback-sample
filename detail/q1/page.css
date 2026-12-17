@@ -102,6 +102,7 @@ figure.v{position:relative;background:#0b1524}.v video{width:100%;aspect-ratio:4
 .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,.7vw,12px);margin:clamp(120px,38vh,420px) 0 14px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,.9vw,16px);padding:0 var(--g) 0 16.5%}.pair .tile{background:none;aspect-ratio:860/785}
 /* 컬러 */
 .pair .v video{aspect-ratio:860/785}
+.pair .caster{background:linear-gradient(#dee2eb 35%,#e3e6ef)}.caster svg{display:block;width:100%;height:100%}
 @media(min-width:861px) and (orientation:landscape),(min-width:1201px){
  .pair{grid-template-rows:auto auto auto;row-gap:0;align-items:start}
  .pair>.feature-point{display:grid;grid-template-rows:subgrid;grid-row:span 3}

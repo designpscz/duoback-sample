@@ -14,7 +14,7 @@ window.PRICE_DATE = '12.08';
   // 메쉬 등판은 그레이, 헤드레스트는 밝은 회색. 메커니즘·가스실린더·캐스터는 블랙 그대로.
   const Q1_WHITE = {
     recolor: { 'Q1 black | physical open-knit back fabric': '#55555f', 'Q1 black | satin headrest upholstery': '#99989d' },
-    parts: [[['Back | flat rear perimeter frame', 'Back | lower support bow', 'Left | integrated J armrest', 'Right | integrated J armrest',
+    parts: [[['Back | flat rear perimeter frame', 'Left | integrated J armrest', 'Right | integrated J armrest',
       'Star base |', 'Headrest | slim cranked', 'Headrest | rear slide guide', 'Headrest | top slide-guide', 'Headrest | horizontal pitch pivot'], '#e6e5e0']]
   };
   const Q1_BLUE_SEAT = { 'Q1 black | graphite woven seat fabric': '#2f6db0' };
@@ -68,6 +68,8 @@ window.PRICE_DATE = '12.08';
       // 3D: Q1 블랙 GLB (Draco 압축, 단위 m). 로드 실패 시 아래 chair() 값으로 코드 모델을 그린다.
       spec: { ...chair({ family: 'q', seatW: 0.51, seatD: 0.465, seatH: 0.49, back: { type: 'mesh', w: 0.435, h: 0.69, bend: 0.045, lumbar: true }, headrest: 'cushion', headW: 0.226, headH: 0.133, headGap: 0.019 }),
         glb: 'assets/models/q1-black.glb', glbScale: 1,
+        // 등판 아래 받침 봉은 테두리에 붙지 않고 떠 있고 실제 제품 사진에도 없어서 뺀다.
+        glbHide: ['Back | lower support bow'],
         // 포인트 위치: [부품 이름, 부품 박스 안 비율(x,y,z), 바깥 방향]
         glbAnchors: {
           headrest: ['Headrest | sculpted black front and wrapped sides', [0.5, 0.55, 1], [0, 0.2, 1]],
