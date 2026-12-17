@@ -294,7 +294,7 @@ const fillShelf = window.createShelfBooks({ THREE, std, canvasTex });
    의자는 assets/chair-models.js, 책상은 assets/desk-models.js 에 있다.
    ===================================================================== */
 const { buildChair } = window.createChairBuilders({ THREE, V, box, cyl, rod, tube, anchor, std, fab, meshMat });
-const { buildDesk } = window.createDeskBuilders({ THREE, V, mk, box, cyl, rod, tube, rrShape, anchor, std, woodTex, canvasTex });
+const { buildDesk, makeLS1Badge } = window.createDeskBuilders({ THREE, V, mk, box, cyl, rod, tube, rrShape, anchor, std, woodTex, canvasTex });
 
 /* =====================================================================
    4-1. 제품 빌더 — GLB 모델 (spec.glb 가 있는 제품)
@@ -386,9 +386,31 @@ function buildGLB(s, c) {
     const b = new THREE.Box3().setFromObject(obj, true);
     anchor(g, A, name, V(...f.map((k, i) => THREE.MathUtils.lerp(b.min.getComponent(i), b.max.getComponent(i), k))), V(...n));
   }
+  if (s.type === 'side') {
+    const plate = root.getObjectByName('로고_판'), badge = makeLS1Badge(0.029, 0.0074);
+    badge.position.z = 0.00065;
+    plate.add(badge);
+  }
   for (const shelf of s.books || []) fillShelf(g, shelf); // 수납장 안쪽 소품 책
   if (s.glbTilt) setupTilt(g, A, s.glbTilt, s.tiltDeg);
+  if (s.glbLift) setupGLBLift(g, A, s.glbLift, s.H);
   return { group: g, A };
+}
+
+function setupGLBLift(g, A, spec, height) {
+  const lift = new THREE.Group(); g.add(lift);
+  const column = g.getObjectByName(spec.column);
+  lift.attach(column);
+  column.geometry.computeBoundingBox();
+  const { min, max } = column.geometry.boundingBox;
+  const scale = spec.columnLength / (max.y - min.y);
+  // 안쪽 기둥의 윗면을 상판에 고정하고, 바깥 기둥 속에 들어가는 길이를 확보한다.
+  column.position.y -= max.y * (scale - column.scale.y);
+  column.scale.y = scale;
+  for (const name of spec.parts) lift.attach(g.getObjectByName(name));
+  for (const key of spec.anchors) if (A[key]) lift.attach(A[key]);
+  g.userData.setHeight = (h) => { lift.position.y = h - spec.baseHeight; };
+  g.userData.setHeight(height);
 }
 
 // 조절 기능이 있는 제품(Q1, D2500G, 수납책장): 부품을 묶음(관절)으로 나누고, 슬라이더 값에 맞춰 묶음을 돌리거나 민다.
@@ -403,13 +425,16 @@ function setupRig(g, A, rig) {
   };
   const joints = {};
   for (const [key, d] of Object.entries(rig.groups)) {
-    const j = new THREE.Group(), name = [d.pivot, d.slide].find((x) => typeof x === 'string'), at = name && part(name);
-    if (at) at.getWorldPosition(j.position); else if (d.pivot) j.position.set(...d.pivot);
+    const j = d.node ? part(d.node) : new THREE.Group();
+    const name = [d.pivot, d.slide].find((x) => typeof x === 'string'), at = name && part(name);
+    if (!d.node) {
+      if (at) at.getWorldPosition(j.position); else if (d.pivot) j.position.set(...d.pivot);
+      g.add(j); j.updateMatrixWorld(true);
+      // attach는 월드 위치·방향을 그대로 둔 채 부모만 바꾼다.
+      for (const o of find(g, (n) => d.parts.some((p) => n.startsWith(glbName(p))))) j.attach(o);
+    }
     if (d.slide) j.userData.axis = Array.isArray(d.slide) ? V(...d.slide).normalize() : V(0, 1, 0).applyQuaternion(at.getWorldQuaternion(new THREE.Quaternion()));
     j.userData.joint = key;
-    g.add(j); j.updateMatrixWorld(true);
-    // attach는 월드 위치·방향을 그대로 둔 채 부모만 바꾼다.
-    for (const o of find(g, (n) => d.parts.some((p) => n.startsWith(glbName(p))))) j.attach(o);
     for (const a of d.anchors || []) if (A[a]) j.attach(A[a]);
     joints[key] = j;
   }
@@ -426,37 +451,14 @@ function setupRig(g, A, rig) {
   };
 }
 
-// 경첩으로 기울어지는 상판(LS1 왼쪽 판). 경첩 노드 하나를 돌리면 그 아래 판·받침대·레일이 같이 돈다.
-// t.attach(책·지지대 위 축)와 t.anchors(포인트)는 경첩에 붙여 함께 돌게 하고,
-// 각도 지지대는 고정된 아래 축과 판에 붙은 위 축 사이를 잇도록 각도마다 다시 놓는다.
-// 결과로 g.userData.setTilt(도), tiltRange, tiltDefault를 남긴다.
+// LS1은 두 상판이 만나는 쪽의 축을 중심으로 왼쪽 상판과 책받침이 함께 움직인다.
 function setupTilt(g, A, t, deg) {
   const hinge = g.getObjectByName(t.hinge); if (!hinge) return;
   g.updateMatrixWorld(true);
   const sign = Math.sign(hinge.rotation.x) || 1;
-  const builtDeg = Math.round(THREE.MathUtils.radToDeg(Math.abs(hinge.rotation.x)));
-  // attach는 월드 위치·방향을 그대로 둔 채 부모만 바꾸므로, 포인트 노멀(userData.n)은 그대로 두면 판과 같이 돈다.
-  for (const n of t.attach || []) { const o = g.getObjectByName(n); if (o) hinge.attach(o); }
   for (const key of t.anchors || []) { const a = A[key]; if (a) hinge.attach(a); }
-  const struts = (t.struts || []).map(([name, lo, hi]) => {
-    const o = g.getObjectByName(name), a = g.getObjectByName(lo), b = g.getObjectByName(hi);
-    if (!o || !a || !b) return null;
-    const pa = o.parent.worldToLocal(a.getWorldPosition(V(0, 0, 0))), pb = o.parent.worldToLocal(b.getWorldPosition(V(0, 0, 0)));
-    return { o, a, b, len0: pa.distanceTo(pb) };
-  }).filter(Boolean);
-  const Y = V(0, 1, 0), pa = V(0, 0, 0), pb = V(0, 0, 0), dir = V(0, 0, 0);
-  g.userData.tiltRange = [t.min ?? 0, t.max ?? 90];
-  g.userData.tiltDefault = builtDeg;
   g.userData.setTilt = (d) => {
     hinge.rotation.x = sign * THREE.MathUtils.degToRad(d);
-    g.updateMatrixWorld(true);
-    for (const s of struts) {
-      s.o.parent.worldToLocal(s.a.getWorldPosition(pa)); s.o.parent.worldToLocal(s.b.getWorldPosition(pb));
-      const len = dir.subVectors(pb, pa).length();
-      s.o.position.addVectors(pa, pb).multiplyScalar(0.5);
-      s.o.quaternion.setFromUnitVectors(Y, dir.normalize());
-      s.o.scale.y = Math.max(len / s.len0, 0.01);
-    }
     g.updateMatrixWorld(true);
   };
   if (deg != null) g.userData.setTilt(deg);
@@ -631,7 +633,7 @@ function buildModel({ animate = false, refit = false } = {}) {
   if (refit || fov !== baseFov) setBaseFov(fov); // 색상만 바꿀 때는 확대해 둔 화각을 지킨다
   disposeModel();
   const spec = { ...p.spec };
-  if (spec.type === 'motion') spec.H = state.deskH ?? spec.H;
+  if (spec.Hmin != null) spec.H = state.deskH ?? spec.H;
   if (spec.frameWidths) spec.W = deskWidth(p);
   if (spec.glbTilt) spec.tiltDeg = state.tilt;
   const useGLB = spec.glb && !glbFailed[spec.glb];
@@ -652,7 +654,6 @@ function buildModel({ animate = false, refit = false } = {}) {
   $('#loading').classList.add('done');
 
   bbox = new THREE.Box3().setFromObject(model, true);
-  model.userData.bbox0 = bbox.clone();
   const size = bbox.getSize(V(0, 0, 0));
   const c = bbox.getCenter(V(0, 0, 0));
   contact.scale.set(size.x * 1.15 + 0.12, size.z * 1.15 + 0.12, 1); contact.position.set(c.x, 0.0015, c.z);
@@ -660,7 +661,7 @@ function buildModel({ animate = false, refit = false } = {}) {
   sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.1; sc.far = 12; sc.updateProjectionMatrix();
   key.position.set(c.x + (p.id === 'q1' ? -1.4 : 1.4), 3.4, c.z + 2.0); key.target.position.set(c.x, 0, c.z);
 
-  const sizeBounds = spec.frameWidths ? new THREE.Box3(V(-spec.W / 2, 0, -spec.D / 2), V(spec.W / 2, spec.H, spec.D / 2)) : bbox;
+  const sizeBounds = deskSizeBounds(spec, bbox);
   buildDims(sizeBounds, p);
   p.points.forEach((pt, i) => {
     const a = A[pt.at]; if (!a) return;
@@ -685,28 +686,27 @@ function buildModel({ animate = false, refit = false } = {}) {
   if (animate) { intro = { t: performance.now(), d: 1100, r: -1.15 }; model.rotation.y = intro.r; }
 }
 
-// 높이 시뮬레이션: 모델을 다시 만들지 않고 오르내리는 부품(lift)만 옮긴 뒤
-// 크기·치수선·회전 중심만 새 높이에 맞춘다. lift가 없는 모델은 예전처럼 다시 만든다.
+function deskSizeBounds(spec, modelBounds) {
+  if (spec.Hmin == null) return modelBounds;
+  return new THREE.Box3(V(-spec.W / 2, 0, -spec.D / 2), V(spec.W / 2, spec.H, spec.D / 2));
+}
+
+// 높이 시뮬레이션: 제품별 승강부만 옮기고 치수선과 회전 중심을 다시 맞춘다.
 function updateDeskHeight({ refit = false } = {}) {
-  const lift = model?.getObjectByName('RONCO lift');
-  if (!lift) { buildModel({ refit }); return; }
-  const p = cur(), spec = p.spec, H = state.deskH ?? spec.H, dy = H - lift.userData.H0;
-  lift.position.y = dy;
-  lift.userData.setDisplay?.(H);
-  model.updateMatrixWorld(true);
-
-  // 상판이 가장 높은 부품이므로, 처음 만든 외곽 상자의 윗면만 같은 만큼 옮기면 된다.
-  bbox = model.userData.bbox0.clone(); bbox.max.y += dy;
-  const size = bbox.getSize(V(0, 0, 0)), c = bbox.getCenter(V(0, 0, 0));
-  const R = Math.max(size.x, size.y, size.z) * 0.9 + 0.2, sc = key.shadow.camera;
-  sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.updateProjectionMatrix();
-
+  if (!model?.userData.setHeight) { buildModel({ refit }); return; }
+  const p = cur(), H = state.deskH ?? p.spec.H;
+  model.userData.setHeight(H);
   if (dimGroup) {
     dimGroup.traverse((o) => { if (o.isCSS2DObject) o.element.remove(); o.geometry?.dispose(); o.material?.dispose(); });
     dimGroup.removeFromParent(); dimGroup = null; dimObjs = [];
   }
-  const W = spec.frameWidths ? deskWidth(p) : spec.W;
-  const sizeBounds = spec.frameWidths ? new THREE.Box3(V(-W / 2, 0, -spec.D / 2), V(W / 2, H, spec.D / 2)) : bbox;
+  model.updateMatrixWorld(true);
+  bbox = new THREE.Box3().setFromObject(model);
+  const size = bbox.getSize(V(0, 0, 0)), c = bbox.getCenter(V(0, 0, 0));
+  const R = Math.max(size.x, size.y, size.z) * 0.9 + 0.2, sc = key.shadow.camera;
+  sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.updateProjectionMatrix();
+
+  const sizeBounds = deskSizeBounds({ ...p.spec, W: deskWidth(p), H }, bbox);
   buildDims(sizeBounds, p);
   applyToggles();
   updateSize(sizeBounds.getSize(V(0, 0, 0)));
@@ -730,7 +730,7 @@ function buildDims(b, p) {
   const d = p.dims;
   const dw = d?.W != null ? mmText(d.W) : mText(max.x - min.x);
   const dd = d?.D != null ? mmText(d.D) : mText(max.z - min.z);
-  const dh = d?.H != null && !p.spec.frameWidths ? mmText(d.H) : mText(max.y);
+  const dh = d?.H != null && p.spec.Hmin == null ? mmText(d.H) : mText(max.y);
   lab(`가로 ${dw} mm`, V((min.x + max.x) / 2, y0, zf + 0.07));
   lab(`깊이 ${dd} mm`, V(xr + 0.08, y0, (min.z + max.z) / 2));
   lab(`높이 ${dh} mm`, V(xl - 0.02, max.y / 2, zb));
@@ -1004,10 +1004,10 @@ function renderDetail() {
     select.innerHTML = Object.keys(p.spec.frameWidths).map((w) => `<option value="${w}">${w} mm</option>`).join('');
     select.value = mText(deskWidth(p));
   }
-  if (p.spec.type === 'motion') {
+  if (p.spec.Hmin != null) {
     hs.hidden = false;
     const r = $('#hsimRange'); r.min = Math.round(p.spec.Hmin * 100); r.max = Math.round(p.spec.Hmax * 100);
-    r.value = Math.round((state.deskH || p.spec.H) * 100);
+    r.value = Math.round((state.deskH ?? p.spec.H) * 100);
     $('#hsimOut').textContent = r.value + ' cm';
     $('#hsimCap').textContent = `슬라이더로 상판 높이를 바꿔보세요 (높이 조절 범위 ${r.min}~${r.max} cm)`;
   } else hs.hidden = true;
@@ -1089,7 +1089,7 @@ const toggleValue = (key) => Math.round(poseAnim?.key === key ? poseAnim.to : st
 function syncToggles() {
   $$('.sim-item[data-toggles]').forEach((el) => {
     const c = control(el.dataset.sim), on = toggleValue(c.key), wide = el.querySelector('.toggle-btn');
-    el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', !!on));
+    el.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on); });
     el.querySelector('.sim-btn').title = wide.children[1].textContent = c.action[on]; // 누르면 할 일
     el.querySelector('.sim-btn').setAttribute('aria-label', c.action[on]);
     wide.children[2].textContent = c.toggle[on]; // 지금 상태
@@ -1177,7 +1177,7 @@ function setControl(c, v) {
 $('#hsimRange').addEventListener('input', (e) => {
   state.deskH = e.target.value / 100;
   $('#hsimOut').textContent = e.target.value + ' cm';
-  const prevCenter = center.clone(), refit = !!cur().spec.frameWidths;
+  const prevCenter = center.clone(), refit = cur().spec.Hmin != null;
   const prevFit = refit ? fitDistance() : 1;
   if (refit) {
     if (selected < 0) settleView();

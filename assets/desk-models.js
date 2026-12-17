@@ -4,13 +4,26 @@
  * chair-models.js처럼 일반 스크립트로 둔다.
  */
 window.createDeskBuilders = function ({ THREE, V, mk, box, cyl, rod, tube, rrShape, anchor, std, woodTex, canvasTex }) {
+  function makeLS1Badge(width, height) {
+    const map = canvasTex(512, 92, (ctx, w, h) => {
+      const metal = ctx.createLinearGradient(0, 0, 0, h);
+      metal.addColorStop(0, '#a49e94'); metal.addColorStop(0.46, '#837e75'); metal.addColorStop(1, '#69655d');
+      ctx.fillStyle = metal; ctx.fillRect(0, 0, w, h);
+      ctx.font = '600 50px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.letterSpacing = '6px';
+      ctx.fillStyle = '#c4bdb0'; ctx.fillText('LIGHT OFFICE', w / 2, h / 2 + 2);
+      ctx.fillStyle = '#242522'; ctx.fillText('LIGHT OFFICE', w / 2, h / 2);
+    });
+    map.userData.own = true;
+    return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+  }
+
   function buildRoncoDesk(s, c) {
     const group = new THREE.Group(), A = {};
     const { W, D, H } = s;
     // 높이를 바꾸면 함께 오르내리는 부품(상판·바깥 기둥·컨트롤러·액세서리)은 lift에 넣는다.
-    // 높이 시뮬레이션은 모델을 다시 만들지 않고 lift.position.y만 옮긴다(updateDeskHeight).
     // 바닥 발·글라이드·안쪽 기둥은 group에 그대로 둔다.
-    const lift = new THREE.Group(); lift.name = 'RONCO lift'; lift.userData.H0 = H; group.add(lift);
+    const lift = new THREE.Group(); lift.name = 'RONCO lift'; group.add(lift);
     const underside = H - 0.015, front = D / 2, rear = -front;
     const legX = (s.frameWidths[Math.round(W * 1000)] / 1000 - 0.052) / 2;
     const legZ = -0.038;
@@ -79,8 +92,8 @@ window.createDeskBuilders = function ({ THREE, V, mk, box, cyl, rod, tube, rrSha
     };
     const controlsTex = canvasTex(512, 80, drawDisplay(H));
     controlsTex.userData.own = true;
-    // 컨트롤러 화면의 높이 숫자만 다시 그린다.
-    lift.userData.setDisplay = (height) => {
+    group.userData.setHeight = (height) => {
+      lift.position.y = height - H;
       drawDisplay(height)(controlsTex.image.getContext('2d'), controlsTex.image.width, controlsTex.image.height);
       controlsTex.needsUpdate = true;
     };
@@ -153,27 +166,51 @@ window.createDeskBuilders = function ({ THREE, V, mk, box, cyl, rod, tube, rrSha
     }
 
     if (s.type === 'side') {
-      // LS1: independently tilting main leaf, level side leaf, two uprights,
-      // flat feet and manual adjustment knobs. No wheels on the reference model.
-      const mainW = W * 0.7, smallW = W - mainW - 0.008;
-      for (const k of [-1, 1]) {
-        const x = k * (W / 2 - 0.12);
-        const foot = box(0.065, 0.019, 0.48, m.frame, 0.008); foot.position.set(x, 0.016, 0); g.add(foot);
-        for (const z of [-0.19, 0.19]) { const f = box(0.055, 0.007, 0.045, m.rubber, 0.003); f.position.set(x, 0.004, z); g.add(f); }
-        const outer = box(0.045, 0.43, 0.052, m.frame, 0.006); outer.position.set(x, 0.24, 0); g.add(outer);
-        const inner = box(0.033, H - 0.43, 0.039, m.frame, 0.004); inner.position.set(x, (H + 0.39) / 2 - 0.025, 0); g.add(inner);
-        const knob = cyl(0.025, 0.025, 0.023, m.dark); knob.rotation.x = Math.PI / 2; knob.position.set(x, 0.43, 0.039); g.add(knob);
-        const support = box(0.04, 0.027, D * 0.75, m.frame, 0.006); support.position.set(x, H - 0.045, 0); g.add(support);
-        if (k === 1) anchor(g, A, 'column', V(x + 0.03, 0.46, 0.035), V(1, 0, 1));
-        if (k === -1) anchor(g, A, 'foot', V(x, 0.025, 0.21), V(-0.2, 1, 1));
+      const mainW = W * 0.64, smallW = W - mainW - 0.004;
+      const leafX = -W / 2 + mainW / 2, postX = W / 2 - smallW * 0.58;
+      const { baseHeight, columnLength } = s.glbLift;
+      const pivotZ = D * 0.21, pivotY = baseHeight - 0.018;
+      const feetOffset = W * 0.34;
+      const lift = new THREE.Group(); g.add(lift);
+      for (const x of [-feetOffset, postX]) {
+        const foot = box(0.072, 0.028, D, m.frame, 0.008); foot.position.set(x, 0.014, 0); g.add(foot);
       }
-      const cross = box(W - 0.24, 0.028, 0.035, m.frame, 0.005); cross.position.set(0, H - 0.065, -0.02); g.add(cross);
-      const leaf = new THREE.Group(); leaf.position.set(-W / 2 + mainW / 2, H - 0.012, 0); leaf.rotation.x = s.tilt; g.add(leaf);
-      leaf.add(box(mainW, 0.02, D, m.top, 0.008));
-      const lip = box(mainW * 0.85, 0.023, 0.012, m.frame, 0.004); lip.position.set(0, 0.016, D / 2 - 0.018); leaf.add(lip);
-      const small = box(smallW, 0.02, D, m.top, 0.008); small.position.set(W / 2 - smallW / 2, H - 0.012, 0); g.add(small);
-      const pivot = cyl(0.026, 0.026, 0.03, m.dark); pivot.rotation.z = Math.PI / 2; pivot.position.set(-W / 2 + 0.105, H - 0.045, 0); g.add(pivot);
-      anchor(leaf, A, 'top', V(0.05, 0.015, 0.02), V(0, 1, 0.3));
+      const base = box(feetOffset + postX, 0.026, 0.05, m.frame, 0.004); base.position.set((postX - feetOffset) / 2, 0.016, 0); g.add(base);
+      const post = box(0.06, 0.49, 0.06, m.frame, 0.003); post.position.set(postX, 0.273, 0); g.add(post);
+      const collar = box(0.064, 0.009, 0.064, m.frame, 0.002); collar.position.set(postX, 0.52, 0); g.add(collar);
+      const inner = box(0.052, columnLength, 0.052, m.frame, 0.002);
+      inner.position.set(postX, pivotY - 0.03 - columnLength / 2, 0); lift.add(inner);
+      const head = box(0.1, 0.03, 0.26, m.frame, 0.003); head.position.set(postX, pivotY - 0.015, 0); lift.add(head);
+      const carrier = box(postX - leafX + 0.16, 0.022, 0.033, m.frame, 0.004);
+      carrier.position.set((leafX - 0.16 + postX) / 2, pivotY - 0.010, pivotZ - 0.028); lift.add(carrier);
+
+      const leaf = new THREE.Group(); leaf.position.set(leafX, pivotY, pivotZ); lift.add(leaf);
+      const panel = box(mainW, 0.018, D, m.top, 0.007); panel.position.set(0, 0.009, -pivotZ); leaf.add(panel);
+      const lip = box(mainW * 0.77, 0.025, 0.013, m.frame, 0.004); lip.position.set(0, 0.011, D / 2 - pivotZ + 0.003); leaf.add(lip);
+      const small = box(smallW, 0.018, D, m.top, 0.007); small.position.set(W / 2 - smallW / 2, baseHeight - 0.009, 0); lift.add(small);
+      const lever = box(0.044, 0.078, 0.011, m.dark, 0.005);
+      lever.position.set(W / 2 - 0.032, pivotY - 0.038, 0.148); lever.rotation.x = -0.7; lift.add(lever);
+      const leverMount = box(0.049, 0.010, 0.035, m.dark, 0.002);
+      leverMount.position.set(lever.position.x, pivotY - 0.005, 0.119); lift.add(leverMount);
+      const plaque = box(0.052, 0.0104, 0.0012, std('#878176'), 0.0005);
+      plaque.position.set(W / 2 - smallW * 0.30, baseHeight - 0.009, D / 2 + 0.0006); lift.add(plaque);
+      const badge = makeLS1Badge(0.0503, 0.00962); badge.position.z = 0.00065; plaque.add(badge);
+      g.userData.setHeight = (height) => { lift.position.y = height - baseHeight; };
+      g.userData.setHeight(H);
+      g.userData.setTilt = (angle) => { leaf.rotation.x = THREE.MathUtils.degToRad(angle); g.updateMatrixWorld(true); };
+      g.userData.setTilt(s.tiltDeg ?? s.glbTilt.default);
+      const blockerControl = s.rig.controls[0], lipY = lip.position.y;
+      g.userData.setPose = (pose) => {
+        lip.position.y = lipY + blockerControl.moves(pose?.blocker ?? blockerControl.default).blocker;
+        g.updateMatrixWorld(true);
+      };
+      g.userData.setPose();
+      anchor(leaf, A, 'top', V(0.05, 0.019, -pivotZ), V(0, 1, 0.3));
+      anchor(lip, A, 'blocker', V(-0.05, 0.012, 0.007), V(0, 0.6, 1));
+      anchor(lift, A, 'edge', V(W / 2 - 0.02, baseHeight, D / 2 - 0.03), V(0.5, 0.6, 1));
+      anchor(lever, A, 'column', V(0, 0, 0.006), V(0.7, 0, 1));
+      anchor(g, A, 'base', V(postX, 0.028, 0.07), V(0.4, 1, 0.3));
+      anchor(g, A, 'caster', V(-feetOffset, 0.028, D / 2 - 0.02), V(-0.3, 0.4, 1));
       return { group: g, A };
     }
 
@@ -224,5 +261,5 @@ window.createDeskBuilders = function ({ THREE, V, mk, box, cyl, rod, tube, rrSha
     return { group: g, A };
   }
 
-  return { buildDesk };
+  return { buildDesk, makeLS1Badge };
 };
