@@ -326,7 +326,7 @@ function planarUV(geo) {
 }
 // 모델은 assets/models/*.glb 이고, 제품을 고를 때 한 번만 받는다. 더블클릭용 HTML(npm run build)에는
 // 같은 파일이 window.__ASSETS 에 base64로 들어 있어서, 아래에서 주소만 바꿔 준다.
-const ASSET_V = '__V__-q1-front-stitches-v1';
+const ASSET_V = '__V__-q1-end-panel-stitches-v7';
 const assetURL = (url) => window.__ASSETS?.[url] || (url.startsWith('assets/') ? `${url}?v=${ASSET_V}` : url);
 // Draco로 압축된 GLB(Q1)도 읽을 수 있게 디코더를 붙인다.
 let _gltfLoader = null;

@@ -204,7 +204,7 @@
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 
 // 3D 화면. 더블클릭으로 연 경우(file:)에는 브라우저가 3D 파일을 막으므로, 한 파일로 묶은 HTML을 대신 넣는다.
-$('#view3d').src = '../../' + (location.protocol === 'file:' ? encodeURI('듀오백_3D_제품스튜디오.html') : 'index.html') + '?view&pdp&v=q1-front-stitches-v1#q1';
+$('#view3d').src = '../../' + (location.protocol === 'file:' ? encodeURI('듀오백_3D_제품스튜디오.html') : 'index.html') + '?view&pdp&v=q1-end-panel-stitches-v7#q1';
 
 // 영상: 화면에 보일 때만 재생한다. 동작 줄이기 설정이면 버튼을 눌러야 재생한다.
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;

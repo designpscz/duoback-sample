@@ -1,8 +1,7 @@
 // Adds two closed, stitched END-PANEL seams to the Q1 headrest GLB.
 // The reference's C-shaped side panel is sewn all the way around: front, top,
 // bottom and rear return. These are not two open lines painted on the front.
-// The side-panel rear is relieved into the reference's C section; its front
-// outline, outer width/height, mounting parts and rig transforms stay intact.
+// Original cushion geometry, mounting parts and rig transforms stay intact.
 // Run once with: node tools/add-q1-headrest-stitching.cjs [path/to/q1-black.glb]
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +16,7 @@ async function main() {
   assert.equal(source.readUInt32LE(0), 0x46546c67);
   const jsonLength = source.readUInt32LE(12);
   const gltf = JSON.parse(source.toString('utf8', 20, 20 + jsonLength));
-  if (gltf.nodes.some(n => n.extras?.[MARKER] === 2)) {
+  if (gltf.nodes.some(n => n.extras?.[MARKER] === 7)) {
     console.log('Closed end-panel stitching is already present; left the GLB unchanged.');
     return;
   }
@@ -53,59 +52,12 @@ async function main() {
     geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingBox();
     return geometry;
   }
-  const sourceGeometry = decodeGeometry(primitive);
-  const originalBounds = sourceGeometry.boundingBox.clone();
-  // A padded C-shaped extrusion, including rounded tips and sewn end panels.
-  // Keep the existing headrest's overall X/Y/Z envelope and mounting origin.
-  const profile = [], arc = 64, cap = 16, angle = 0.82, radius = 0.072, padding = 0.010;
-  function polar(theta, r) { return new THREE.Vector2(Math.sin(theta) * r, Math.cos(theta) * r); }
-  for (let i = 0; i <= arc; i++) profile.push(polar(-angle + 2 * angle * i / arc, radius + padding));
-  const top = polar(angle, radius), bottom = polar(-angle, radius);
-  const nt = polar(angle, 1), tt = new THREE.Vector2(Math.cos(angle), -Math.sin(angle));
-  const nb = polar(-angle, 1), tb = new THREE.Vector2(Math.cos(angle), Math.sin(angle));
-  for (let i = 1; i <= cap; i++) { const a = Math.PI * i / cap; profile.push(top.clone().addScaledVector(nt, padding * Math.cos(a)).addScaledVector(tt, padding * Math.sin(a))); }
-  const innerTop = profile.length - 1;
-  for (let i = 1; i <= arc; i++) profile.push(polar(angle - 2 * angle * i / arc, radius - padding));
-  const innerBottom = profile.length - 1;
-  for (let i = 1; i < cap; i++) { const a = Math.PI * i / cap; profile.push(bottom.clone().addScaledVector(nb, -padding * Math.cos(a)).addScaledVector(tb, -padding * Math.sin(a))); }
-  const N = profile.length, rings = 64, raw = [], triangles = [];
-  function ringPoint(u, i) {
-    const p = profile[i], shoulder = Math.pow(Math.abs(u), 6);
-    return new THREE.Vector3(u, p.x * (1 - 0.18 * shoulder), 0.06 + (p.y - 0.06) * (1 - 0.10 * shoulder) + 0.004 * u * u);
-  }
-  for (let r = 0; r <= rings; r++) for (let i = 0; i < N; i++) raw.push(...ringPoint(r / rings * 2 - 1, i).toArray());
-  for (let r = 0; r < rings; r++) for (let i = 0; i < N; i++) {
-    const a = r * N + i, b = r * N + (i + 1) % N;
-    triangles.push(a, a + N, b + N, a, b + N, b);
-  }
-  const capTriangles = THREE.ShapeUtils.triangulateShape(profile.map(p => new THREE.Vector2(p.y, p.x)), []);
-  for (const side of [-1, 1]) {
-    const offset = raw.length / 3;
-    for (let i = 0; i < N; i++) raw.push(...ringPoint(side, i).toArray());
-    for (const t of capTriangles) triangles.push(...(side < 0 ? t : [...t].reverse()).map(i => i + offset));
-  }
-  const rawMin = new THREE.Vector3(Infinity, Infinity, Infinity), rawMax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
-  for (let i = 0; i < raw.length; i += 3) { const p = new THREE.Vector3(raw[i], raw[i + 1], raw[i + 2]); rawMin.min(p); rawMax.max(p); }
-  function toModel(p) {
-    return new THREE.Vector3(...['x', 'y', 'z'].map(axis => THREE.MathUtils.lerp(originalBounds.min[axis], originalBounds.max[axis], (p[axis] - rawMin[axis]) / (rawMax[axis] - rawMin[axis]))));
-  }
-  const geometry = new THREE.BufferGeometry();
-  const vertices = [];
-  for (let i = 0; i < raw.length; i += 3) vertices.push(...toModel(new THREE.Vector3(raw[i], raw[i + 1], raw[i + 2])).toArray());
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.setIndex(triangles);
-  geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+  const geometry = decodeGeometry(primitive);
   const positions = geometry.attributes.position.array, indices = geometry.index.array;
-  const perimeterNode = gltf.nodes.find(n => n.name?.startsWith('Headrest | wrapped perimeter stitching'));
-  const trim = [];
-  for (let i = 0; i <= 64; i++) trim.push(toModel(ringPoint(i / 32 - 1, innerTop)));
-  for (let i = innerTop + 1; i <= innerBottom; i++) trim.push(toModel(ringPoint(1, i)));
-  for (let i = 1; i <= 64; i++) trim.push(toModel(ringPoint(1 - i / 32, innerBottom)));
-  for (let i = innerBottom - 1; i > innerTop; i--) trim.push(toModel(ringPoint(-1, i)));
-  const perimeterGeometry = perimeterNode && new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trim, true, 'centripetal'), 384, 0.0006, 8, true);
   const head = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   head.updateMatrixWorld(true);
   const bounds = geometry.boundingBox;
-  const endX = bounds.max.x - 0.013;
+  const endX = bounds.max.x - 0.005;
   const normalAttribute = geometry.attributes.normal;
   function sectionAt(x) {
     const points = new Map();
@@ -144,20 +96,26 @@ async function main() {
       assert(ordered.length <= points.size, 'End-panel traversal must return to its beginning');
     } while (id !== first);
     assert.equal(ordered.length, points.size, 'Use the complete, connected side-panel contour');
-    // The polygonal section lies exactly on the triangulated cushion, including
-    // its concave rear return; a smoothed spline can overshoot that return.
-    const curve = new THREE.CurvePath();
-    for (let i = 0; i < ordered.length; i++) curve.add(new THREE.LineCurve3(ordered[i].point, ordered[(i + 1) % ordered.length].point));
-    return { curve, points: ordered };
+    const polygon = new THREE.CurvePath();
+    for (let i = 0; i < ordered.length; i++) polygon.add(new THREE.LineCurve3(ordered[i].point, ordered[(i + 1) % ordered.length].point));
+    // Remove tiny triangulation corners, then re-seat every sample on the
+    // original leather. Smoothing alone would leave a floating outline.
+    let samples = Array.from({ length: 128 }, (_, i) => polygon.getPoint(i / 128));
+    for (let pass = 0; pass < 6; pass++) samples = samples.map((p, i) => p.clone().multiplyScalar(0.5)
+      .addScaledVector(samples[(i + 127) % 128], 0.25).addScaledVector(samples[(i + 1) % 128], 0.25));
+    return { curve: new THREE.CatmullRomCurve3(samples, true, 'centripetal'), side: Math.sign(x), x };
   }
+  const ray = new THREE.Raycaster();
+  let maxSurfaceCorrection = 0;
   function surfaceAt(section, t) {
     const p = section.curve.getPointAt((t + 1) % 1);
-    let nearest = section.points[0], distance = Infinity;
-    for (const sample of section.points) {
-      const d = sample.point.distanceToSquared(p);
-      if (d < distance) { distance = d; nearest = sample; }
-    }
-    return { point: p, normal: nearest.normal.clone() };
+    ray.set(new THREE.Vector3(section.side * (bounds.max.x + 0.01), p.y, p.z), new THREE.Vector3(-section.side, 0, 0));
+    const hit = ray.intersectObject(head, false)[0];
+    assert(hit, 'Smoothed seam must remain seated on the cushion');
+    const correction = Math.abs(hit.point.x - section.x);
+    maxSurfaceCorrection = Math.max(maxSurfaceCorrection, correction);
+    assert(correction < 0.0015, 'Keep the approved end-panel placement');
+    return { point: hit.point, normal: (hit.normal || hit.face.normal).clone().normalize() };
   }
   const parts = [Buffer.from(originalBin)];
   let byteLength = originalBin.length;
@@ -177,19 +135,10 @@ async function main() {
     gltf.materials.push({ name, pbrMetallicRoughness: { baseColorFactor: [...rgb, 1], metallicFactor: 0, roughnessFactor: roughness } });
     return index;
   }
-  function replaceGeometry(meshIndex, g) {
-    g.computeBoundingBox();
-    const b = g.boundingBox;
-    gltf.meshes[meshIndex].primitives = [{ attributes: {
-      POSITION: addAccessor(new Float32Array(g.attributes.position.array), 'VEC3', 5126, 34962, { min: b.min.toArray(), max: b.max.toArray() }),
-      NORMAL: addAccessor(new Float32Array(g.attributes.normal.array), 'VEC3', 5126, 34962)
-    }, indices: addAccessor(new Uint32Array(g.index.array), 'SCALAR', 5125, 34963), material: gltf.meshes[meshIndex].primitives[0].material, mode: 4 }];
-  }
-  replaceGeometry(headNode.mesh, geometry);
-  headNode.extras = { ...headNode.extras, q1EndPanelProfile: 'C-section-v2' };
-  if (perimeterGeometry) replaceGeometry(perimeterNode.mesh, perimeterGeometry);
   const threadMat = material('Q1 headrest | end-panel lockstitch', [0.022, 0.022, 0.024], 0.82);
-  const seamMat = material('Q1 headrest | end-panel welt', [0.006, 0.006, 0.0065], 0.89);
+  const seamMat = material('Q1 headrest | end-panel welt', [0.008, 0.008, 0.009], 0.72);
+  const foldMat = gltf.materials.length;
+  gltf.materials.push({ ...structuredClone(gltf.materials[primitive.material]), name: 'Q1 headrest | folded leather edge' });
   function appendMesh(name, pieces, materialIndex, details) {
     const vertices = [], normals = [], triangles = [];
     for (const piece of pieces) {
@@ -207,35 +156,70 @@ async function main() {
       NORMAL: addAccessor(new Float32Array(normals), 'VEC3', 5126, 34962)
     }, indices: addAccessor(new Uint32Array(triangles), 'SCALAR', 5125, 34963), material: materialIndex, mode: 4 }] });
     const nodeIndex = gltf.nodes.length;
-    gltf.nodes.push({ name, mesh, extras: { [MARKER]: 2, surface: 'end-panel boundary', closed: true, ...details } });
+    gltf.nodes.push({ name, mesh, extras: { [MARKER]: 7, surface: 'end-panel boundary', closed: true, ...details } });
     const parent = gltf.nodes.find(n => n.children?.includes(headIndex));
     (parent ? parent.children : gltf.scenes[gltf.scene || 0].nodes).push(nodeIndex);
     return { name, vertices: vertices.length / 3, triangles: triangles.length / 3, bounds: { min, max } };
   }
   const report = [];
-  for (const side of [-1, 1]) {
-    const boundary = sectionAt(side * endX);
-    const row = sectionAt(side * (endX - 0.0013));
-    const samples = [], N = 256;
-    for (let i = 0; i < N; i++) {
-      const surface = surfaceAt(boundary, i / N);
-      samples.push(surface.point.addScaledVector(surface.normal, 0.00035));
+  function leatherEdge(section, width, height, lateralOffset, lift) {
+    const vertices = [], triangles = [], N = 768, radial = 12;
+    let outward;
+    for (let i = 0; i <= N; i++) {
+      const t = (i % N) / N, { point, normal } = surfaceAt(section, t);
+      const tangent = section.curve.getTangentAt(t).normalize();
+      const across = new THREE.Vector3().crossVectors(tangent, normal).normalize();
+      if (across.x * section.side < 0) across.negate();
+      if (i === 0) outward = across.clone();
+      for (let j = 0; j <= radial; j++) {
+        const angle = j / radial * Math.PI * 2;
+        vertices.push(...point.clone().addScaledVector(across, lateralOffset + Math.cos(angle) * width)
+          .addScaledVector(normal, lift + Math.sin(angle) * height).toArray());
+      }
     }
-    const seam = new THREE.CatmullRomCurve3(samples, true, 'centripetal');
+    for (let i = 0; i < N; i++) for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j, b = a + radial + 1;
+      triangles.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const edge = new THREE.BufferGeometry();
+    edge.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    edge.setIndex(triangles); edge.computeVertexNormals();
+    if (new THREE.Vector3().fromBufferAttribute(edge.attributes.normal, 0).dot(outward) < 0) {
+      for (let i = 0; i < triangles.length; i += 3) [triangles[i + 1], triangles[i + 2]] = [triangles[i + 2], triangles[i + 1]];
+      edge.setIndex(triangles); edge.computeVertexNormals();
+    }
+    // Duplicate UV-free tube vertices share the same smooth shading at both
+    // joins, so the closed seam has no visible lighting break.
+    const normals = edge.attributes.normal;
+    function joinNormals(a, b) {
+      const n = new THREE.Vector3().fromBufferAttribute(normals, a)
+        .add(new THREE.Vector3().fromBufferAttribute(normals, b)).normalize();
+      normals.setXYZ(a, n.x, n.y, n.z); normals.setXYZ(b, n.x, n.y, n.z);
+    }
+    for (let j = 0; j <= radial; j++) joinNormals(j, N * (radial + 1) + j);
+    for (let i = 0; i <= N; i++) joinNormals(i * (radial + 1), i * (radial + 1) + radial);
+    return edge;
+  }
+  for (const side of [-1, 1]) {
+    const row = sectionAt(side * (endX - 0.0013));
     const length = row.curve.getLength(), count = Math.round(length / 0.0027);
     const stitches = [], pitch = length / count, stitchLength = pitch * 0.63;
     for (let n = 0; n < count; n++) {
       const stitch = [];
-      for (let i = 0; i <= 4; i++) {
-        const t = (n * pitch + stitchLength * i / 4) / length;
+      for (let i = 0; i <= 8; i++) {
+        const t = (n * pitch + stitchLength * i / 8) / length;
         const { point, normal } = surfaceAt(row, t);
         // Each thread rises slightly between its two stitch holes.
-        stitch.push(point.addScaledVector(normal, 0.00025 + Math.sin(i / 4 * Math.PI) * 0.00028));
+        stitch.push(point.addScaledVector(normal, 0.00014 + Math.sin(i / 8 * Math.PI) * 0.00018));
       }
-      stitches.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stitch), 4, 0.00023, 8, false));
+      stitches.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stitch), 8, 0.00017, 12, false));
     }
     const label = side < 0 ? 'left' : 'right';
-    report.push(appendMesh(`Headrest | ${label} closed end-panel welt`, [new THREE.TubeGeometry(seam, N, 0.00038, 8, true)], seamMat, { side: label, perimeterMM: seam.getLength() * 1000 }));
+    // Keep the approved stitch row fixed. Its adjacent leather roll shares
+    // that same surface path, touching the thread instead of outlining a
+    // separate panel farther away. The roll stands slightly above the leather.
+    report.push(appendMesh(`Headrest | ${label} closed end-panel welt`, [leatherEdge(row, 0.00010, 0.00009, 0.00012, 0.00003)], seamMat, { side: label, perimeterMM: row.curve.getLength() * 1000 }));
+    report.push(appendMesh(`Headrest | ${label} folded leather edge`, [leatherEdge(row, 0.00048, 0.00038, 0.00060, 0.00018)], foldMat, { side: label, widthMM: 0.96, riseMM: 0.56, touchesStitchRow: true }));
     report.push(appendMesh(`Headrest | ${label} end-panel lockstitches`, stitches, threadMat, { side: label, stitchCount: stitches.length, pitchMM: pitch * 1000 }));
   }
   const binPadding = (4 - byteLength % 4) % 4;
@@ -251,6 +235,6 @@ async function main() {
   header.writeUInt32LE(json.length, 12); header.writeUInt32LE(0x4e4f534a, 16);
   binHeader.writeUInt32LE(bin.length, 0); binHeader.writeUInt32LE(0x004e4942, 4);
   fs.writeFileSync(file, Buffer.concat([header, json, binHeader, bin]));
-  console.log(JSON.stringify({ file, profile: 'padded C-section with closed end panels', added: report }, null, 2));
+  console.log(JSON.stringify({ file, profile: 'raised leather piping touching the unchanged stitch row', maxSurfaceCorrectionMM: maxSurfaceCorrection * 1000, added: report }, null, 2));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

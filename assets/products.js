@@ -14,7 +14,7 @@ window.PRICE_DATE = '12.08';
   // 메쉬 등판은 그레이, 헤드레스트는 밝은 회색. 메커니즘·가스실린더·캐스터는 블랙 그대로.
   const Q1_WHITE = {
     recolor: { 'Q1 black | physical open-knit back fabric': '#55555f', 'Q1 black | satin headrest upholstery': '#99989d',
-      'Q1 headrest | end-panel lockstitch': '#c1bec5', 'Q1 headrest | end-panel welt': '#85828a' },
+      'Q1 headrest | end-panel lockstitch': '#c1bec5', 'Q1 headrest | end-panel welt': '#8b898f', 'Q1 headrest | folded leather edge': '#99989d', 'Black lockstitch and welt': '#85828a' },
     parts: [[['Back | flat rear perimeter frame', 'Left | integrated J armrest', 'Right | integrated J armrest',
       'Star base |', 'Headrest | slim cranked', 'Headrest | rear slide guide', 'Headrest | top slide-guide', 'Headrest | horizontal pitch pivot'], '#e6e5e0']]
   };
