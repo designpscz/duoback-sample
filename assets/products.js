@@ -13,7 +13,8 @@ window.PRICE_DATE = '12.08';
   // Q1 블랙 GLB를 화이트 프레임(Q1W)으로: 등판 테두리·팔걸이·베이스·헤드레스트 지지대는 화이트,
   // 메쉬 등판은 그레이, 헤드레스트는 밝은 회색. 메커니즘·가스실린더·캐스터는 블랙 그대로.
   const Q1_WHITE = {
-    recolor: { 'Q1 black | physical open-knit back fabric': '#55555f', 'Q1 black | satin headrest upholstery': '#99989d' },
+    recolor: { 'Q1 black | physical open-knit back fabric': '#55555f', 'Q1 black | satin headrest upholstery': '#99989d',
+      'Q1 headrest | end-panel lockstitch': '#c1bec5', 'Q1 headrest | end-panel welt': '#85828a' },
     parts: [[['Back | flat rear perimeter frame', 'Left | integrated J armrest', 'Right | integrated J armrest',
       'Star base |', 'Headrest | slim cranked', 'Headrest | rear slide guide', 'Headrest | top slide-guide', 'Headrest | horizontal pitch pivot'], '#e6e5e0']]
   };
