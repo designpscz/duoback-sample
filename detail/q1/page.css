@@ -33,11 +33,9 @@ img,video{display:block;max-width:100%;height:auto}button{font:inherit;color:inh
 .overview-lines{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .overview-lines polyline{fill:none;stroke:#c1c7cc;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .overview-lines circle{fill:#abb3ba}
-.overview-lines .is-mesh polyline{stroke:#2582ce;stroke-width:1.4}.overview-lines .is-mesh circle{fill:#2582ce}
 .overview-callouts{position:absolute;inset:0;z-index:2;list-style:none;padding:0;margin:0}
 .overview-callouts li{position:absolute;left:5%;top:var(--y);display:flex;align-items:center;gap:10px;min-height:28px;font-size:clamp(13px,1.15vw,18px);font-weight:500;line-height:1.4;color:#273b4b;white-space:nowrap}
 .overview-number{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:4px;background:#173c59;color:#fff;font-size:13px;font-weight:600;line-height:1}
-.overview-callouts .is-mesh{color:#2582ce}.overview-callouts .is-mesh .overview-number{background:#2582ce}
 .overview-mobile-markers{display:none}
 .feature-intro+.feature-overview{border-top:1px solid #ededed}
 @media(max-width:700px){
@@ -46,7 +44,6 @@ img,video{display:block;max-width:100%;height:auto}button{font:inherit;color:inh
  .overview-photo{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:1;margin:20px auto 16px}
  .overview-lines{display:none}.overview-mobile-markers{display:block;position:absolute;inset:0}
  .overview-mobile-markers>span{position:absolute;left:var(--x);top:var(--y);display:grid;place-items:center;width:20px;height:20px;border:1px solid #fff;border-radius:50%;background:#173c59;color:#fff;font-size:11px;line-height:1;transform:translate(-50%,-50%)}
- .overview-mobile-markers>.is-mesh{background:#2582ce}
  .overview-callouts{position:static;display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;padding-top:24px;border-top:1px solid #e3e6e8}
  .overview-callouts li{position:static;font-size:13px;gap:8px;min-height:23px;white-space:normal;align-items:center}.overview-number{width:20px;height:20px;font-size:11px}
 }

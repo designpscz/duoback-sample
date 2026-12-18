@@ -17,7 +17,7 @@
     <p class="hero-headline">가볍게 앉아,<br>깊게 몰입하다.</p>
     <p class="hero-caption">매일의 자세를 위한<br>간결하고 편안한 선택.</p>
   </div>
-  <figure class="hero-image"><img src="https://ecimg.cafe24img.com/pg2137b07932786048/duoback2025/web/product/extra/big/20261126/c96ad1d26885d3cd452968b8fcb00be2.jpg" width="1000" height="1000" referrerpolicy="no-referrer" fetchpriority="high" alt="차분한 스튜디오에서 앞모습과 뒷모습을 보여주는 블랙·화이트 프레임 듀오백 Q1"></figure>
+  <figure class="hero-image"><img src="img/q1-study-lifestyle.png" width="1448" height="1086" fetchpriority="high" alt="밝은 방 안에서 한국인 남녀가 블랙·화이트 듀오백 Q1에 앉아 원목 상판과 흰색 다리의 책상에서 공부하는 연출 이미지"></figure>
   <span class="hero-foot">COMFORT FOR EVERY DAY</span>
 </section>
 
@@ -35,11 +35,11 @@
     </header>
     <figure class="overview-photo">
       <img src="https://ecimg.cafe24img.com/pg2137b07932786048/duoback2025/web/product/extra/big/20261116/f0bc7448c585105fb8289baaaa4f5b7b.jpg" width="1000" height="1000" referrerpolicy="no-referrer" alt="헤드레스트부터 바퀴까지 전체 구조를 보여주는 블랙 프레임 듀오백 Q1" loading="lazy">
-      <div class="overview-mobile-markers" aria-hidden="true"><span style="--x:56.5%;--y:17%">1</span><span class="is-mesh" style="--x:55%;--y:41%">2</span><span style="--x:30%;--y:47%">3</span><span style="--x:38.5%;--y:65.5%">4</span><span style="--x:46%;--y:68.5%">5</span><span style="--x:61%;--y:73.5%">6</span><span style="--x:28%;--y:88%">7</span></div>
+      <div class="overview-mobile-markers" aria-hidden="true"><span style="--x:56.5%;--y:17%">1</span><span style="--x:55%;--y:41%">2</span><span style="--x:30%;--y:47%">3</span><span style="--x:38.5%;--y:65.5%">4</span><span style="--x:46%;--y:68.5%">5</span><span style="--x:61%;--y:73.5%">6</span><span style="--x:28%;--y:88%">7</span></div>
     </figure>
     <svg class="overview-lines" viewBox="0 0 1200 900" aria-hidden="true">
       <g><polyline points="106,289 410,289 808,153"/><circle cx="808" cy="153" r="4"/></g>
-      <g class="is-mesh"><polyline points="106,343 430,343 795,369"/><circle cx="795" cy="369" r="4"/></g>
+      <g><polyline points="106,343 430,343 795,369"/><circle cx="795" cy="369" r="4"/></g>
       <g><polyline points="106,397 440,397 570,423"/><circle cx="570" cy="423" r="4"/></g>
       <g><polyline points="106,586 660,586"/><circle cx="660" cy="586" r="4"/></g>
       <g><polyline points="106,640 440,640 704,619"/><circle cx="704" cy="619" r="4"/></g>
@@ -48,7 +48,7 @@
     </svg>
     <ol class="overview-callouts" aria-label="Q1의 주요 구성과 조절 기능">
       <li style="--y:29%"><span class="overview-number">1</span> <span>2D 헤드레스트</span></li>
-      <li class="is-mesh" style="--y:35%"><span class="overview-number">2</span> <span>더블 라셀 메쉬</span></li>
+      <li style="--y:35%"><span class="overview-number">2</span> <span>더블 라셀 메쉬</span></li>
       <li style="--y:41%"><span class="overview-number">3</span> <span>고정형 팔걸이</span></li>
       <li style="--y:62%"><span class="overview-number">4</span> <span>높낮이 조절</span></li>
       <li style="--y:68%"><span class="overview-number">5</span> <span>틸트 강도 조절</span></li>
@@ -204,7 +204,7 @@
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 
 // 3D 화면. 더블클릭으로 연 경우(file:)에는 브라우저가 3D 파일을 막으므로, 한 파일로 묶은 HTML을 대신 넣는다.
-$('#view3d').src = '../../' + (location.protocol === 'file:' ? encodeURI('듀오백_3D_제품스튜디오.html') : 'index.html') + '?view&pdp#q1';
+$('#view3d').src = '../../' + (location.protocol === 'file:' ? encodeURI('듀오백_3D_제품스튜디오.html') : 'index.html') + '?view&pdp&v=q1-front-stitches-v1#q1';
 
 // 영상: 화면에 보일 때만 재생한다. 동작 줄이기 설정이면 버튼을 눌러야 재생한다.
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
