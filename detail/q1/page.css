@@ -5,7 +5,7 @@ img,video{display:block;max-width:100%;height:auto}button{font:inherit;color:inh
 .big{padding:clamp(88px,10vw,170px) var(--g) clamp(48px,6vw,104px)}
 .big,.intro-line h2{font-weight:100;font-size:64px;line-height:1.22;letter-spacing:-.035em}
 .section-middle{font-size:50px;font-weight:300;line-height:1.35;letter-spacing:-.04em}
-.section-middle-sub{font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.02em;color:var(--ink)}
+.section-middle-sub{font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.02em;color:var(--sub)}
 .section-eyebrow{font-size:11px;font-weight:400;line-height:1.6;letter-spacing:.14em;color:#8a8a8a}
 @media(max-width:700px){.big,.intro-line h2{font-size:36px}.section-middle{font-size:32px}}
 .mid{text-align:center;font-weight:400;font-size:clamp(25px,2.1vw,32px);line-height:1.4;letter-spacing:-.03em}h3{font-weight:600;font-size:18px;line-height:1.4}.note{font-size:14px;color:var(--sub)}

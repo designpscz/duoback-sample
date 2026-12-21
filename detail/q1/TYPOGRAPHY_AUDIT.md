@@ -15,7 +15,7 @@ BIG·MIDDLE·MIDDLE SUB·EYEBROW는 상세페이지에서 공용 스타일로 �
 | HERO / PRODUCT NAME | `clamp(108px,10.5vw,190px)` / 400 / 0.95 / -0.075em. 1000px 이하 112px, 800px 이하 100px | 같은 값, 같은 반응형 조건 | 일치 |
 | SECTION / BIG | 64px / 100 / 1.22 / -0.035em. 700px 이하 36px. 860px 이하 또는 1200px 이하 세로 화면에서 굵기 200 | 같은 값, 같은 반응형 조건 | 일치 |
 | SECTION / MIDDLE | 50px / 300 / 1.35 / -0.04em. 700px 이하 32px | 같은 값 | 일치 |
-| SECTION / MIDDLE SUB | 16px / 400 / 1.75 / -0.02em / #111111, 모바일 예외 없음 | 같은 값 | 일치 |
+| SECTION / MIDDLE SUB | 16px / 400 / 1.75 / -0.02em / #5F6368, 모바일 예외 없음 | 같은 값 | 일치 |
 | FEATURE TITLE | `clamp(22px,1.8vw,30px)` / 650 / 1.4 / -0.035em. 800px 이하 23px | 같은 값, 같은 반응형 조건 | 일치 |
 | FEATURE DESCRIPTION | 15px / 400 / 1.75 / 기본 자간 상속. 800px 이하 14px | 같은 값, 같은 반응형 조건 | 일치 |
 | EYEBROW | 11px / 400 / 1.6 / 0.14em / #8A8A8A, 모바일 예외 없음. 라벨 6개 공통 | 같은 값 | 일치 |
