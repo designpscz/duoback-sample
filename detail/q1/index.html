@@ -207,11 +207,12 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 $('#view3d').src = '../../' + (location.protocol === 'file:' ? encodeURI('듀오백_3D_제품스튜디오.html') : 'index.html') + '?view&pdp&v=q1-end-panel-stitches-v7#q1';
 
 // 영상: 화면에 보일 때만 재생한다. 동작 줄이기 설정이면 버튼을 눌러야 재생한다.
+const DETAIL_MEDIA_V = 'q1-stitched-v7-label-v4';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sync = (v) => { v._seen && !v._off ? v.play().catch(() => {}) : v.pause(); v.parentNode.classList.toggle('off', v._off); v._btn.setAttribute('aria-label', v._off ? '영상 재생' : '영상 멈춤'); v._btn.setAttribute('aria-pressed', String(!v._off)); };
 const eye = new IntersectionObserver((es) => es.forEach((e) => { e.target._seen = e.isIntersecting; sync(e.target); }), { threshold: .25 });
 for (const v of $$('video[data-v]')) {
-  Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'metadata', _off: calm, src: `video/${v.dataset.v}.mp4` });
+  Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'metadata', _off: calm, src: `video/${v.dataset.v}.mp4?v=${DETAIL_MEDIA_V}` });
   v.insertAdjacentHTML('afterend', '<button type="button"><svg class="pa" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="pl" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button>');
   v._btn = v.nextElementSibling; v._btn.onclick = () => { v._off = !v._off; sync(v); };
   sync(v); eye.observe(v);

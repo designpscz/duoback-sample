@@ -1,0 +1,54 @@
+{
+  "clips": {
+    "height": {
+      "width": 1200,
+      "height": 900,
+      "fps": 30,
+      "frames": 246
+    },
+    "angle": {
+      "width": 1200,
+      "height": 900,
+      "fps": 30,
+      "frames": 236
+    },
+    "tilt": {
+      "width": 1600,
+      "height": 900,
+      "fps": 30,
+      "frames": 204
+    }
+  },
+  "seams": [
+    "Headrest_|_left_closed_end-panel_welt",
+    "Headrest_|_left_folded_leather_edge",
+    "Headrest_|_left_end-panel_lockstitches",
+    "Headrest_|_right_closed_end-panel_welt",
+    "Headrest_|_right_folded_leather_edge",
+    "Headrest_|_right_end-panel_lockstitches"
+  ],
+  "heightLabel": {
+    "inkTop": 287.221459342364,
+    "inkBottom": 324.221459342364,
+    "topGap": 12,
+    "bottomGap": 12,
+    "strokeLength": 16,
+    "offsetYPx": -8,
+    "axis": {
+      "from": [
+        591.1418107552099,
+        313.721459342364
+      ],
+      "to": [
+        580.9676164645804,
+        235.23412123544747
+      ]
+    },
+    "timing": {
+      "fadeInStart": 52,
+      "fadeOutStart": 188,
+      "fadeFrames": 16
+    }
+  },
+  "modelSHA256": "7ee733e4babed9a35749bb8a3785202462119b601496f001ff8859dd80414d6a"
+}
