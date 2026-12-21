@@ -10,7 +10,7 @@ img,video{display:block;max-width:100%;height:auto}button{font:inherit;color:inh
 @media(max-width:700px){.big,.intro-line h2{font-size:36px}.section-middle{font-size:32px}}
 .mid{text-align:center;font-weight:400;font-size:clamp(25px,2.1vw,32px);line-height:1.4;letter-spacing:-.03em}h3{font-weight:600;font-size:18px;line-height:1.4}.note{font-size:14px;color:var(--sub)}
 .tag{display:inline-block;padding:7px 16px;background:#eaedf0;color:#111111;font-weight:600;font-size:14px;line-height:1.5}
-.say h2{margin-top:28px;font-weight:600;font-size:clamp(23px,1.85vw,30px);line-height:1.45;letter-spacing:-.03em}.say p{margin-top:22px;max-width:27em;font-size:clamp(16px,1.2vw,18px);line-height:1.6}
+.say h2{margin-top:28px}.say p{margin-top:22px;max-width:27em;font-size:clamp(16px,1.2vw,18px);line-height:1.6}
 /* 메인 이미지와 3D */
 .hero{position:relative;display:grid;grid-template-columns:38% 62%;height:min(55vw,1000px);min-height:680px;background:#eceae5;overflow:hidden}
 .hero-copy{align-self:center;padding:0 clamp(28px,4.5vw,86px)}
