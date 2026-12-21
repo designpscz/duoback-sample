@@ -1,0 +1,52 @@
+Mode: built-in image_gen, new interior editorial photograph
+Reference 1: codex-clipboard-f7880a8e-b8c2-49f7-9b96-7acfc81d570f.png (Q1 chair design only)
+Reference 2: codex-clipboard-d53e9cd9-3662-450b-8ba6-7237f48ef70a.png (desk design only)
+Output: detail/q1/img/q1-european-living-hero.png
+
+LATEST CORRECTION — built-in image_gen precise-object-edit
+Edit target: previously generated European living hero.
+Product references: images/q1-front-reference.png and codex-clipboard-647e81de-75c5-4100-8c5b-91c9aa9dcb26.png.
+Archived before-image: q1-european-living-headrest-before.png in the conversation visualization directory.
+
+Use case: precise-object-edit. Make a STRICTLY LOCAL correction to image 1, the European apartment hero photograph. Keep the room, window, parquet floor, doorway, desk, book, cup, lamp, lighting, chair position, camera, framing and every other chair part unchanged.
+
+Image 2 is the exact FRONT VIEW product reference of this white Duoback Q1 chair. Image 3 is a close-up reference of the FRONT of its grey upholstered headrest.
+
+The chair in image 1 is viewed from the FRONT, at a slight three-quarter angle. Its generated headrest is incorrectly showing the REAR, including a long white adjustment bracket descending onto the visible front mesh back. Correct this front/rear error.
+
+Replace ONLY the headrest cushion and the incorrectly exposed headrest mounting hardware. Show the smooth, softly convex FRONT of the grey faux-leather cushion: a low, broad, horizontally rounded rectangular pillow, with the precise shape and proportions in image 2 and image 3, subtle stitching hugging both end panels, and soft daylight matching the room. Its FRONT has no mesh, no bracket, no vertical plastic strip, no rear plate and no exposed fastener. A short white support stem may be visible ONLY in the small gap between the bottom of the cushion and the top of the backrest. Remove the long white strip currently hanging in front of the upper mesh back; restore uninterrupted grey mesh in that small area. The mounting mechanism belongs behind the cushion/backrest, out of sight from this camera.
+
+Match the headrest orientation naturally to the chair's existing front-facing pose. Preserve the chair's current mesh back, armrests, seat, base, casters, perspective, scale and location. Do not redesign or move the chair. Preserve the rest of the photograph as closely as possible, including all architectural details, tones, shadows and furniture. No people, no text, no labels, no watermark. Output the same 4:3 photographic composition.
+
+ORIGINAL GENERATION PROMPT
+
+Use case: photorealistic-natural. Create a NEW INTERIOR EDITORIAL PHOTOGRAPH for a European living magazine: a quiet, sensitively renovated Copenhagen apartment study, photographed as a beautiful real room. No people. The whole room, its proportions, materials, depth and daylight carry the atmosphere.
+
+Use the supplied images ONLY to identify furniture: image 1 gives the Q1 chair design, and image 2 gives the desk design. Use ONLY ONE white-frame, grey-mesh Q1 chair, and one of the exact thin oak-top desks on slender white legs. Do not use the black chair, do not make a two-chair lineup, and do not inherit the reference framing.
+
+Photograph from just inside an open doorway at seated eye height, with the edge of a painted timber door jamb creating a subtle foreground frame. Through the doorway, see a bright, generously proportioned apartment study with a tall double casement window, deep window reveals, chalk-white walls, a restrained original cornice and low simple skirting. A glimpse of a neighbouring European stone facade outside the window gives real place. Natural medium-light oak herringbone parquet with fine visible grain, quietly aged rather than glossy, meets cool white plaster. A softly lit opening into the next room adds architectural depth. Keep the architecture elegant and simple, with beautiful proportions rather than decorative luxury.
+
+A slim oak-and-white desk sits naturally beside and perpendicular to the window, not symmetrically centered against a blank wall. The SINGLE white/grey Q1 is pulled slightly away from it and turned about 30 degrees, as if someone has just left their reading, its full headrest, mesh back, fixed armrests and caster base visible. Keep the chair around 40–45% of the total image height, as one well-scaled piece within the room rather than a giant foreground object. A single open art book, one small handmade ceramic coffee cup, and a slender understated dark reading light on the desk. No carefully arranged product display, no plant/vase clutter, no extra chairs, no other hero furniture.
+
+Compose the entire photograph as an understated architectural living editorial: asymmetrical, strong room proportions, a little empty foreground parquet, the desk and chair set deeper into the space, soft layers of doorway/window/wall, generous intentional negative space. Approximately 4:3 landscape. Keep the complete chair and desk within the central safe area for a mild near-square crop. Calm cool whites, natural oak, muted grey upholstery, a tiny charcoal accent. Gentle Nordic daylight rakes across plaster and parquet; balanced highlights, naturally irregular soft shadows, fine film-like texture, realistic tactile surfaces, restrained saturation. Clean and sophisticated, with a believable quietly inhabited quality. Absolutely avoid the generic beige luxury showroom look, isolated chair product photography, enormous centered chairs, front-on catalog symmetry, empty concrete box, orange sunlight, CGI polish, excessive blur, labels, logos, text and watermarks.
+
+Furniture fidelity: preserve the Q1 from image 1: a single tall fine-mesh back with rounded corners, separate wide grey headrest, white fixed curved armrests, a dark cushioned seat, black gas cylinder and adjustment levers, a white five-spoke caster base. Preserve the thin light-oak rectangular desk top and slender round white legs from image 2, with open space underneath and no drawers. Produce one finished photorealistic photograph.
+
+
+LATEST CORRECTION: Official Q1 proportions v3
+Tool: built-in image_gen
+Official source: https://www.duoback.co.kr/product/detail.html?product_no=13177
+Official photo: https://duoback2025.openhost.cafe24.com/web/product/renewal/PDP/Q1/all/06_01_0.jpg
+Use case: precise-object-edit / product compositing.
+Edit target: Image 1, the European apartment living editorial hero. Replace ONLY the inaccurate generated chair with the exact white-frame grey Duoback Q1 shown in images 2 and 3. Image 2 is the authoritative actual three-quarter FRONT product photograph, image 3 is its actual front photograph. Image 4 is the official manufacturer's color sheet, the lower-left Q1W black-seat model is the product. Preserve the product identity and its actual proportions rigorously; this is an e-commerce product accuracy correction, not a chair redesign.
+
+Keep ALL of the apartment in image 1 unchanged: architecture, casement window, oak herringbone floor, doors and adjacent room, camera and framing, natural light, oak desk with slender white round legs, lamp, cup and open book. Keep the chair approximately in its existing position and facing the same front three-quarter direction. Same 4:3 horizontal image.
+
+The incorrect chair currently has a flattened thin seat, low arm pads and elongated narrow back. Reconstruct the ENTIRE chair faithfully using image 2 as the strongest geometry reference, naturally lit within the room:
+- Broad thick upholstered dark charcoal/slate fabric seat, substantial rounded front edge and visible deep seating surface, approximately 487 mm wide and 485 mm deep. Preserve the black underside shell.
+- White fixed armrests correctly shaped as the actual continuous slim squared U/L supports, with long flat arm pads sitting about 200 mm above seat top, NOT the stubby low pads in the target. Copy actual reference proportions and support attachment.
+- Correct tall but realistically proportioned slightly curved grey double-mesh back. Copy its width-to-height, gentle lumbar contour and rounded corners from the actual product. Do not stretch the back into a narrow slab.
+- Correct grey padded FRONT of headrest, broad convex gently winged leather cushion, subtle stitched piping at the left and right ends. Short white central neck visible only in the gap. No rear white bracket on the visible front.
+- Realistic under-seat adjustment mechanism, round black tension knob and the two actual black levers in reference; copy their shape and modest size.
+- Correct visible black gas cylinder length and actual white five-spoke base with black casters. Do not shorten the lower assembly. Copy the actual reference front-wheel, center post and rear-spoke relationships.
+Match the actual photographed chair in image 2 as a complete product, including relative headrest, back, seat, arms, cylinder and base sizes. Total actual height 1150–1210 mm, overall width 665 mm; no giant chair relative to desk, no wide-angle deformation. Natural perspective and contact shadow, high-end realistic living magazine photography. No people, text, labels, watermark, infographic, duplicate chair or extra furniture. Everything other than the chair and its physically necessary shadow stays unchanged.

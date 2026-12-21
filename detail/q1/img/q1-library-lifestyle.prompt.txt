@@ -1,0 +1,22 @@
+Tool: built-in image_gen
+Output: detail/q1/img/q1-library-lifestyle.png
+Product references: images/q1-reference.png; codex-clipboard-f7880a8e-b8c2-49f7-9b96-7acfc81d570f.png
+
+Use case: photorealistic-natural.
+Asset type: square lifestyle photograph for a premium Duoback Q1 product detail page, replacing a bright generic two-person study scene with a distinctly atmospheric private library.
+
+Create a COMPLETELY NEW composition: a sophisticated, quiet European-inspired home library at late afternoon / early evening. Rich medium-dark walnut built-in bookshelves with carefully arranged real books, softly textured muted olive-grey plaster, a tall window with soft linen curtains and cool natural fill light, a small warm shaded reading lamp, natural wood floor. Restrained, lived-in and thoughtful, not a dark luxury office, not a beige showroom, not a staged catalog of empty chairs. Warm pools of light and gentle shadows, subtly cinematic but realistic editorial photography, tactile books and timber. No excessive decoration.
+
+One Korean adult woman in her early 30s wearing an understated cream knit top and charcoal trousers is naturally seated in the actual white-frame Duoback Q1, reading an open book and writing a few notes at a slim light-oak rectangular desk with slender white legs. She is absorbed in reading, not posing or looking at the camera. Comfortable upright working posture, realistic relaxed hands, both feet naturally supported on the floor. A book, notebook and simple ceramic cup, no crowded stationery.
+
+Product references: image 1 is the real WHITE Q1 seen from its FRONT three-quarter angle. Image 2 shows a BLACK Q1 front at left and WHITE Q1 REAR at right. Use these as strict chair geometry references, not room composition references.
+Camera: eye-level or slightly lower editorial three-quarter REAR/SIDE view, enough angle to see the woman's soft profile, the grey mesh chair back and its white outer frame, fixed white armrests, thick charcoal fabric seat, black under-seat controls, black gas cylinder and white five-spoke base with black casters. Keep the chair fully inside the frame and sufficiently large to identify. The white Q1 rear has a white central headrest adjustment bracket behind the mesh, as shown at right in image 2; it must only appear on the rear. The headrest is a broad grey padded cushion with curved sides and subtle end stitching, not a square gaming-chair pillow. Match the actual reference chair proportions and gentle lumbar curve faithfully; no elongated back, no stubby low armrests, no thin slab seat, no extra armrests. Realistic mesh texture, not thick opaque upholstery. Do not change it into another chair.
+Frame the seated person and chair near the center, with library shelves and warm lamp creating depth around them. A little foreground depth is fine, but never obscure the chair. All five caster-base structure should be plausible, chair base and headrest comfortably within the central 85% of frame for responsive crops. Square 1:1 image, no text, captions, logos, watermark, split panels or duplicate people. Natural photographic anatomy and product proportions.
+
+LATEST CORRECTION: indoor slippers v2
+Tool: built-in image_gen
+Use case: precise-object-edit.
+Edit target: the attached square home-library lifestyle photograph.
+Make one strictly local edit: replace BOTH of the seated woman's black leather outdoor loafers with simple warm taupe / oatmeal fabric indoor house slippers. The slippers must be backless, soft, matte, unbranded, comfortable house slippers with a thin flat sole, clearly suitable for indoor home use, not formal shoes, not outdoor sandals, not heels. Keep her feet naturally resting on the wooden floor in exactly the same positions and directions; preserve realistic foot anatomy and correct natural contact shadows. The near foot should clearly show a soft fabric slipper and an open heel; the farther partly hidden foot must also wear the matching house slipper.
+
+Preserve EVERYTHING ELSE in the image unchanged: the woman's face, hair, pose, hands, book, pen, notebook, cream knit top, dark trousers and trouser hem length; the exact Duoback Q1 chair design, mesh, headrest, white frame and five-spoke caster base; the desk, lamp, cup, shelves, books, curtains, window, warm lighting, shadows, perspective, crop, composition and square dimensions. Do not redesign or regenerate the room or chair. No added text, watermark or props.
