@@ -93,7 +93,8 @@
 | 역할 | 기본 크기 | 모바일·태블릿 | 굵기 | 행간 / 자간 |
 | --- | --- | --- | --- | --- |
 | 히어로 Q1 | `clamp(108px, 10.5vw, 190px)` | 1000px 이하 112px, 800px 이하 100px | 400 | 0.95 / -0.075em |
-| 히어로 메시지 | `clamp(26px, 2.35vw, 42px)` | 1000px 이하 28px, 800px 이하 `clamp(23px, 4.6vw, 34px)` | 400 | 1.4 / -0.045em |
+| HERO / HEADLINE TITLE `.hero-headline` | `clamp(26px, 2.35vw, 42px)` | 1000px 이하 28px, 800px 이하 `clamp(23px, 4.6vw, 34px)` | 400 | 1.4 / -0.045em |
+| HERO / HEADLINE SUB `.hero-caption` | 15px, `#73716C` | 1000px 이하 14px, 800px 이하 숨김 | 400 | 1.8 / -0.02em |
 | SECTION / BIG `.big`, `.intro-line h2` | 64px | 700px 이하 36px | 100 | 1.22 / -0.035em |
 | SECTION / MIDDLE `.section-middle` | 50px | 700px 이하 32px | 300 | 1.35 / -0.04em |
 | SECTION / MIDDLE SUB `.section-middle-sub` | 16px | 동일 | 400 | 1.75 / -0.02em |

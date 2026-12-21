@@ -22,6 +22,10 @@ table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{p
 @media(max-width:760px){.sidebar{position:static;width:auto;padding:22px 24px;border-right:0;border-bottom:1px solid var(--line);gap:18px}.sidebar nav{display:flex;gap:20px;overflow:auto;white-space:nowrap}.sidebar .links{display:flex;gap:20px}.brand{font-size:28px}.sidebar small{margin-top:6px}main{margin-left:0;padding:40px 24px 60px}.section{margin-top:52px}.palette{grid-template-columns:1fr 1fr}.type-row{grid-template-columns:1fr;gap:16px}.type-q1{font-size:88px}.layout-demo{grid-template-columns:1fr}.layout-demo img{height:300px;min-height:0}.media-pair{grid-template-columns:1fr}.demo-trigger{grid-template-columns:23px minmax(100px,1fr) 50px}.sample{padding:24px}.section h2{font-size:25px}th,td{padding:12px 8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.demo-trigger *,.demo-trigger :before,.demo-trigger :after{transition:none!important;animation:none!important}}
 @media print{.sidebar{display:none}main{margin:0;padding:24px}.section{break-inside:avoid}.demo-copy .desc{visibility:visible;opacity:1}.layout-demo{-webkit-print-color-adjust:exact;print-color-adjust:exact}.color-paint{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.type-headline{font-size:clamp(26px,2.35vw,42px);font-weight:400;line-height:1.4;letter-spacing:-.045em}
+.type-headline-sub{font-size:15px;font-weight:400;line-height:1.8;letter-spacing:-.32px;color:#73716c}
+@media(max-width:1000px){.type-headline{font-size:28px}.type-headline-sub{font-size:14px}}
+@media(max-width:800px){.type-headline{font-size:clamp(23px,4.6vw,34px)}}
 .type-middle{font-size:50px;font-weight:300;line-height:1.35;letter-spacing:-.04em}
 .type-middle-sub{font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.02em;color:#5f6368}
 @media(max-width:860px),(max-width:1200px) and (orientation:portrait){.type-title{font-weight:200}}
@@ -56,6 +60,8 @@ table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{p
 
   <section class="section" id="type"><div class="section-head"><span class="section-index">03</span><h2>타이포그래피</h2></div><p>Pretendard Variable · 기본 본문 16px / 1.6 · 기본 자간 -0.02em</p>
     <div class="type-row"><div class="type-meta"><b>HERO / PRODUCT NAME</b><code>108–190px · 400<br>line-height .95</code></div><div class="type-q1">Q1</div></div>
+    <div class="type-row"><div class="type-meta"><b>HERO / HEADLINE TITLE</b><code>PC 26–42px · 400<br>≤1000px 28px<br>모바일 23–34px · 400<br>line-height 1.4<br>letter-spacing -.045em</code></div><div class="type-headline">가볍게 앉아,<br>깊게 몰입하다.</div></div>
+    <div class="type-row"><div class="type-meta"><b>HERO / HEADLINE SUB</b><code>PC 15px · 400<br>≤1000px 14px<br>line-height 1.8<br>letter-spacing -.02em<br>#73716C</code></div><div><div class="type-headline-sub">매일의 자세를 위한<br>간결하고 편안한 선택.</div><p class="caption">상세페이지에서는 800px 이하 모바일에서 표시하지 않음</p></div></div>
     <div class="type-row"><div class="type-meta"><b>SECTION / BIG</b><code>PC 64px · 100<br>모바일 36px · 200<br>line-height 1.22<br>letter-spacing -.035em</code></div><div class="type-title">앉는 자세는 달라도,<br>편안함은 나답게.</div></div>
     <div class="type-row"><div class="type-meta"><b>SECTION / MIDDLE</b><code>PC 50px · 300<br>모바일 32px · 300<br>line-height 1.35<br>letter-spacing -.04em</code></div><div><div class="type-middle">내 몸에 맞게,<br>손쉽게 조절하세요.</div><p class="caption">실사용 영역 · 조작 설명 · COLOR · 360° 체험의 네 제목에 공통 적용</p></div></div>
     <div class="type-row"><div class="type-meta"><b>SECTION / MIDDLE SUB</b><code>16px · 400<br>line-height 1.75<br>letter-spacing -.02em<br>#5F6368<br>PC · 모바일 동일</code></div><div><div class="type-middle-sub">기대는 강도와 등판 각도, 좌판 높이를<br>세 가지 레버로 간편하게 조절합니다.</div><p class="caption">기능 도입 · 조작 설명 · 공간 활용 · COLOR · 360° 체험의 다섯 보조 설명에 공통 적용</p></div></div>
