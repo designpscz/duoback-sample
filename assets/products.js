@@ -119,7 +119,7 @@ window.PRICE_DATE = '12.08';
         { name: '블랙', sw: '#2a2a2a', c: { frame: '#2c2d2f', back: '#41424c', seat: '#41424b', head: '#33343a', base: '#2c2d2f', arm: '#3a3b3e', armpad: '#2a2b2d' } },
         { name: '딥블루', sw: '#2b3d60', c: { frame: '#2c2d2f', back: '#3c4d6d', seat: '#394967', head: '#33343a', base: '#2c2d2f', arm: '#3a3b3e', armpad: '#2a2b2d' } }
       ],
-      spec: chair({ family: 'classic', seatW: 0.5, seatD: 0.47, backOffset: 0.045, back: { type: 'dual', pw: 0.205, ph: 0.385 }, headrest: 'cushion', headW: 0.255, headH: 0.125, headGap: 0.065,
+      spec: chair({ family: 'classic', seatW: 0.5, seatD: 0.47, backOffset: 0.045, back: { type: 'dual', pw: 0.205, ph: 0.385 }, headrest: 'cushion', headW: 0.255, headH: 0.147, headGap: 0.054,
         // 조절 기능(형식은 Q1의 rig 설명 참고): 상세페이지의 헤드레스트 72mm, 등받이 상/하 20mm · 좌/우 80mm(양쪽 합계),
         // 틸트 등판 16도 · 좌판 3.5도, 팔걸이 70mm, 좌판 깊이 60mm. 헤드레스트는 젖힌 만큼 더 기울어진다(플렉시블 헤드레스트).
         rig: {
@@ -136,7 +136,7 @@ window.PRICE_DATE = '12.08';
             seat: { pivot: [0, 0.375, -0.03], parts: ['D2500 longitudinal slide plate', 'D2500 seat slide guide', 'D2500 arm-to-pan flange', 'D2500 tapered arm upright'] }
           },
           controls: [
-            { key: 'headY', label: '헤드레스트 높이', icon: ICON.headY, min: 0, max: 72, default: 0, out: (v) => `${v} mm`, moves: (v) => ({ neck: v / 1000 }) },
+            { key: 'headY', label: '헤드레스트 높이', icon: ICON.headY, min: 0, max: 72, default: 0, follow: true, out: (v) => `${v} mm`, moves: (v) => ({ neck: v / 1000 }) },
             { key: 'backY', label: '등받이 높이', icon: ICON.backY, min: 0, max: 20, default: 0, out: (v) => `${v} mm`, moves: (v) => ({ dual: v / 1000 }) },
             { key: 'backW', label: '등받이 좌우 폭', icon: ICON.backW, min: 0, max: 80, default: 0, out: (v) => `${v} mm`, moves: (v) => ({ halfL: v / 2000, halfR: v / 2000 }) },
             { key: 'tilt', label: '셀프 텐션 틸트', icon: ICON.tilt, min: 0, max: 16, default: 0, follow: true, out: (v) => `등판 ${v}° · 좌판 ${+(v * 3.5 / 16).toFixed(1)}°`, moves: (v) => ({ recline: v, seat: v * 3.5 / 16, head: v }) },
@@ -145,7 +145,7 @@ window.PRICE_DATE = '12.08';
           ]
         } }),
       points: [
-        { at: 'headrest', t: '자유롭고 유연하게 반응하는 플렉시블 헤드레스트', d: '체형에 따라 상/하 최대 72mm 조절이 가능하며, 기댔을 때 자연스럽게 틸팅되어 머리를 지지합니다.', zoom: { th: 15, ph: 80, w: 0.3, h: 0.17, dx: -0.04 } },
+        { at: 'headrest', t: '자유롭고 유연하게 반응하는 플렉시블 헤드레스트', d: '기둥 앞면의 조절 버튼을 눌러 헤드레스트 높이를 최대 72mm 조절할 수 있습니다. 기댔을 때 자연스럽게 기울어 머리를 지지합니다.', zoom: { th: 8, ph: 85, w: 0.3, h: 0.25, dx: -0.045, dy: -0.055 } },
         { at: 'dualback', t: '듀오백 기술의 결정체 3D 듀오백 서포터', d: '체형에 따라 등받이 위치를 조절할 수 있습니다. 상/하 최대 20mm, 좌/우 최대 80mm까지 조절됩니다.', zoom: { th: 10, ph: 85, w: 0.42, h: 0.47, dx: 0.11 } },
         { at: 'mech', t: '조작이 필요없는 셀프 텐션 틸트', d: '체중에 비례하여 별도의 조작 없이도 틸팅 강도가 자동으로 조절되며, 틸팅 각도는 3단계로 고정할 수 있습니다.', zoom: { th: 55, ph: 91, w: 0.36, h: 0.2, dx: -0.13, dy: 0.02 } },
         { at: 'arm', t: '안정된 자세유지를 위한 팔걸이 높이조절', d: '체형에 맞춰 팔걸이 높낮이를 최대 70mm까지 조절해 손목과 어깨의 부담을 최소화합니다.', zoom: { th: 45, ph: 83, w: 0.27, h: 0.28, dy: -0.07 } },

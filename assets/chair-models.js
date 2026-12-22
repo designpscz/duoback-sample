@@ -303,8 +303,7 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
 
     // Smooth rectangular sections along a bent centre line, used for the
     // flattened uprights visible in the side and rear photographs.
-    function support(points, width, depth, material, acrossBinormal = false) {
-      const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+    function support(curve, width, depth, material, acrossBinormal = false) {
       const lengthSteps = 44, sides = 20, frames = curve.computeFrenetFrames(lengthSteps, false);
       const positions = [], indices = [];
       for (let j = 0; j <= lengthSteps; j++) {
@@ -398,7 +397,8 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     const spinePath = [V(0, seatY - 0.105, -0.076), V(0, seatY - 0.115, backZ - 0.021),
       V(0, seatY - 0.084, backZ - 0.074), V(0, backY + 0.095, backZ + adjusterZ - 0.003),
       V(0, backY + 0.155, backZ + adjusterZ - 0.001), V(0, backY + 0.234, backZ - 0.061)];
-    add(group, support(spinePath, () => 0.046, () => 0.022, bracketFinish), 'D2500 bent rear load support');
+    const spineCurve = new THREE.CatmullRomCurve3(spinePath, false, 'centripetal');
+    add(group, support(spineCurve, () => 0.046, () => 0.022, bracketFinish), 'D2500 bent rear load support');
     const plate = new THREE.Shape();
     plate.moveTo(-0.168, 0.117);
     plate.quadraticCurveTo(-0.189, 0.120, -0.187, 0.151);
@@ -426,22 +426,140 @@ window.createChairBuilders = function ({ THREE, V, box, cyl, rod, tube, anchor, 
     group.add(head);
     const headShape = new THREE.Shape();
     const hw = s.headW / 2, hh = s.headH / 2;
-    headShape.moveTo(-hw * 0.68, hh);
-    headShape.bezierCurveTo(-hw * 0.94, hh, -hw * 0.99, hh * 0.55, -hw, -hh * 0.18);
-    headShape.bezierCurveTo(-hw * 1.02, -hh * 0.78, -hw * 0.83, -hh, 0, -hh);
-    headShape.bezierCurveTo(hw * 0.83, -hh, hw * 1.02, -hh * 0.78, hw, -hh * 0.18);
-    headShape.bezierCurveTo(hw * 0.99, hh * 0.55, hw * 0.94, hh, hw * 0.68, hh);
-    headShape.bezierCurveTo(hw * 0.34, hh * 1.04, -hw * 0.34, hh * 1.04, -hw * 0.68, hh);
-    const headOutline = perimeter(headShape), origin = new THREE.Vector2();
-    function headEdge(x, y) { return 0.019 * (y / hh) ** 2 + 0.009 * (x / hw) ** 2; }
-    mould(head, headOutline, origin, (x, y, r) => headEdge(x, y) + 0.026 * Math.sqrt(1 - r * r), leather, 'D2500 leather headrest face');
-    mould(head, headOutline, origin, (x, y, r) => headEdge(x, y) - 0.038 * Math.sqrt(1 - r * r), rearShell, 'D2500 headrest back shell', true);
-    const headWelt = headOutline.map(p => V(0.979 * p.x, 0.979 * p.y, headEdge(p.x, p.y) - 0.008));
-    add(head, tube(headWelt, 0.0012, stitching, true, 144), 'D2500 headrest welt').castShadow = false;
+    headShape.moveTo(0, hh);
+    headShape.bezierCurveTo(hw * 0.35, hh, hw * 0.60, hh, hw * 0.73, hh * 0.91);
+    headShape.bezierCurveTo(hw * 0.91, hh * 0.80, hw, hh * 0.19, hw, -hh * 0.32);
+    headShape.bezierCurveTo(hw, -hh * 0.73, hw * 0.89, -hh * 0.85, hw * 0.61, -hh * 0.93);
+    headShape.bezierCurveTo(hw * 0.43, -hh * 0.98, hw * 0.20, -hh, 0, -hh);
+    headShape.bezierCurveTo(-hw * 0.20, -hh, -hw * 0.43, -hh * 0.98, -hw * 0.61, -hh * 0.93);
+    headShape.bezierCurveTo(-hw * 0.89, -hh * 0.85, -hw, -hh * 0.73, -hw, -hh * 0.32);
+    headShape.bezierCurveTo(-hw, hh * 0.19, -hw * 0.91, hh * 0.80, -hw * 0.73, hh * 0.91);
+    headShape.bezierCurveTo(-hw * 0.60, hh, -hw * 0.35, hh, 0, hh);
+    const headOutline = perimeter(headShape, 144), origin = new THREE.Vector2();
+
+    function headEdge(x, y) {
+      const height = y / hh, across = x / hw;
+      return 0.021 - 0.021 * height * height - 0.016 * height + 0.006 * across * across;
+    }
+    function headContactDepth(x, y, radius) {
+      const across = x / hw;
+      const roll = (1 - radius ** 3) ** 0.425;
+      // Bow the contact face across its full width and roll it into the sewn ends.
+      const padding = 0.033 + 0.020 * across * across;
+      return headEdge(x, y) + padding * roll;
+    }
+    function headRearDepth(x, y, radius) {
+      const upper = Math.max(0, y / hh);
+      return headEdge(x, y) - (0.025 + 0.010 * upper) * (1 - radius * radius) ** 0.425;
+    }
+    const headFront = mould(head, headOutline, origin, headContactDepth, leather, 'D2500 leather headrest face');
+    const headBack = mould(head, headOutline, origin, headRearDepth, leather, 'D2500 headrest back upholstery', true);
+    const coverOutline = headOutline.map(point => new THREE.Vector2(point.x * 0.90, point.y * 0.83));
+    mould(head, coverOutline, origin, (x, y, radius) => {
+      const shellDepth = headRearDepth(x, y, radiusAt(x, y, origin, headOutline));
+      return shellDepth - 0.003 * Math.sqrt(1 - radius ** 12) - 0.0005;
+    }, rearShell, 'D2500 headrest back shell', true);
+
+    function seamX(y) {
+      const height = y / hh;
+      const upper = Math.max(0, height), lower = Math.min(0, height);
+      // The side panel reaches the upper roll and ends above the padded lower lip.
+      return hw * (0.87 - 0.105 * height - 0.115 * upper * upper + 0.11 * lower * lower);
+    }
+    for (const surface of [headFront, headBack]) {
+      const position = surface.geometry.attributes.position;
+      const colors = new Float32Array(position.count * 3);
+      for (let i = 0; i < position.count; i++) {
+        const distanceFromSeam = Math.abs(position.getX(i)) - seamX(position.getY(i));
+        const sidePanel = THREE.MathUtils.smoothstep(distanceFromSeam, -0.002, 0.004);
+        colors.fill(1 - 0.09 * sidePanel, i * 3, i * 3 + 3);
+      }
+      surface.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    }
+    leather.vertexColors = true;
+
+    // Join the actual triangle intersections. A polar sort cuts across the
+    // recessed side of a crescent and can place stitches off the surface.
+    function endPanelContour(side, inset = 0) {
+      const crossings = new Map(), a = V(), b = V();
+      function crossing(point) {
+        const key = `${point.y.toFixed(6)},${point.z.toFixed(6)}`;
+        if (!crossings.has(key)) crossings.set(key, { point, neighbours: new Set() });
+        return crossings.get(key);
+      }
+      for (const surface of [headFront, headBack]) {
+        const { position } = surface.geometry.attributes;
+        const index = surface.geometry.index.array;
+        for (let i = 0; i < index.length; i += 3) {
+          const hit = [];
+          for (let edge = 0; edge < 3; edge++) {
+            a.fromBufferAttribute(position, index[i + edge]);
+            b.fromBufferAttribute(position, index[i + (edge + 1) % 3]);
+            const start = side * a.x - seamX(a.y) + inset;
+            const end = side * b.x - seamX(b.y) + inset;
+            if ((start < 0) === (end < 0)) continue;
+            hit.push(crossing(a.clone().lerp(b, start / (start - end))));
+          }
+          if (hit.length === 2 && hit[0] !== hit[1]) {
+            hit[0].neighbours.add(hit[1]);
+            hit[1].neighbours.add(hit[0]);
+          }
+        }
+      }
+      const start = crossings.values().next().value, points = [], visited = new Set();
+      let previous, current = start;
+      while (current && !visited.has(current)) {
+        visited.add(current);
+        points.push(current.point);
+        const next = [...current.neighbours].find((point) => point !== previous);
+        previous = current; current = next;
+      }
+      const area = THREE.ShapeUtils.area(points.map(({ y, z }) => new THREE.Vector2(y, z)));
+      if (area < 0) points.reverse();
+      return new THREE.CatmullRomCurve3(points, true, 'centripetal');
+    }
+
+    const thread = std('#54545b', 0.9);
+    for (const side of [-1, 1]) {
+      const label = side < 0 ? 'left' : 'right';
+      const contour = endPanelContour(side);
+      const welt = add(head, new THREE.Mesh(new THREE.TubeGeometry(contour, 192, 0.00048, 8, true), stitching), `D2500 ${label} headrest end-panel seam`);
+      welt.castShadow = welt.receiveShadow = false;
+
+      const stitchLine = endPanelContour(side, 0.0016);
+      const length = stitchLine.getLength(), count = Math.round(length / 0.0026);
+      const stitches = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.00020, length / count * 0.52, 3, 6), thread, count);
+      const pose = new THREE.Object3D(), up = V(0, 1, 0), tangent = V(), outward = V();
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        stitchLine.getTangentAt(t, tangent);
+        outward.set(0, tangent.z, -tangent.y).normalize();
+        stitchLine.getPointAt(t, pose.position).addScaledVector(outward, 0.00022);
+        pose.quaternion.setFromUnitVectors(up, tangent);
+        pose.updateMatrix();
+        stitches.setMatrixAt(i, pose.matrix);
+      }
+      stitches.instanceMatrix.needsUpdate = true;
+      add(head, stitches, `D2500 ${label} headrest lockstitches`);
+      stitches.castShadow = stitches.receiveShadow = false;
+    }
+    const headPivotY = headY - 0.010, headPivotZ = headZ - 0.0065;
     const neckPath = [V(0, backY + 0.170, backZ - 0.064), V(0, backY + 0.267, backZ - 0.089),
-      V(0, backY + 0.345, headZ - 0.058), V(0, headY - 0.025, headZ - 0.078), V(0, headY + 0.019, headZ - 0.039)];
-    add(group, support(neckPath, t => THREE.MathUtils.lerp(0.028, 0.043, t), () => 0.017, m.frame), 'D2500 curved headrest spine');
-    add(group, box(0.052, 0.043, 0.019, rearShell, 0.006), 'D2500 headrest hinge', 0, headY, headZ - 0.037);
+      V(0, backY + 0.345, headZ - 0.058), V(0, headY - 0.045, headZ - 0.041), V(0, headPivotY, headPivotZ - 0.003)];
+    const neckCurve = new THREE.CatmullRomCurve3(neckPath, false, 'centripetal');
+    const neckDepth = 0.017;
+    const neck = add(group, support(neckCurve, t => THREE.MathUtils.lerp(0.028, 0.043, t), () => neckDepth, m.frame), 'D2500 curved headrest spine');
+    // Seat the rounded release button on the front of the curved spine.
+    const releaseAt = 0.638, tangent = neckCurve.getTangentAt(releaseAt);
+    const faceNormal = V(1, 0, 0).cross(tangent);
+    const release = add(neck, new THREE.Group(), 'D2500 headrest height release');
+    release.position.copy(neckCurve.getPointAt(releaseAt)).addScaledVector(faceNormal, neckDepth / 2 - 0.0004);
+    release.rotation.x = Math.atan2(tangent.z, tangent.y);
+    const buttonProfile = new THREE.Shape(roundedSection(0.011, -0.008, 0.008, 0.0032).map(([x, y]) => new THREE.Vector2(x, y)));
+    add(release, extrude(buttonProfile, 0.0024, 0.0007, edgeFinish), 'D2500 headrest release rim');
+    add(release, extrude(buttonProfile, 0.0014, 0.0005, m.dark), 'D2500 headrest release seam', 0, 0, 0.0011).scale.set(0.91, 0.90, 1);
+    add(release, extrude(buttonProfile, 0.0020, 0.0005, m.frame), 'D2500 headrest release button', 0, 0, 0.0017).scale.set(0.82, 0.80, 1);
+    add(group, box(0.043, 0.021, 0.013, rearShell, 0.004), 'D2500 headrest hinge', 0, headPivotY, headPivotZ);
     // The socket stays on the rear support; the rail inside the spine shows when the headrest is raised.
     add(group, box(0.050, 0.066, 0.030, mountFinish, 0.005), 'D2500 headrest socket', 0, backY + 0.214, backZ - 0.0735).rotation.x = -0.24;
     add(group, rod(V(0, backY + 0.200, backZ - 0.0717), V(0, backY + 0.325, backZ - 0.1024), 0.006, edgeFinish), 'D2500 headrest rail').position.set(0, backY + 0.2625, backZ - 0.0871);
