@@ -4,7 +4,7 @@
  * 3D 형상: 제품 사진·GLB를 참고한 제안용 샘플 (실측 아님)
  */
 window.DB_IMG = 'https://ecimg.cafe24img.com/pg2137b07932786048/duoback2025/web/product/medium/';
-window.DB_URL = 'https://duoback.co.kr/product/detail.html?product_no=';
+window.DB_URL = 'https://www.duoback.co.kr/product/detail.html';
 window.PRICE_DATE = '12.08';
 
 (function () {
@@ -53,7 +53,7 @@ window.PRICE_DATE = '12.08';
       id: 'q1', cat: 'chair', sub: '메쉬의자', collection: 'Q SERIES', code: 'Q1',
       name: '듀오백 Q1 메쉬 사무용 컴퓨터 책상 의자',
       tags: ['메쉬', '헤드레스트', '내일출발'],
-      orig: 288000, price: 198000, best: 178000, img: '20261117/281d73e9a425c4580f1d94b278dbce63.jpg', pno: 13177,
+      orig: 288000, price: 198000, best: 178000, img: '20261117/281d73e9a425c4580f1d94b278dbce63.jpg', pno: 13177, categoryNo: 412,
       detail: 'detail/q1/index.html', // 샘플 상세페이지 (있는 제품만 「샘플 상세페이지 보기」 버튼이 나온다)
       // 구매 옵션: 프레임 색상(화이트/블랙) × 좌판 색상(블랙/블루). 상세페이지 COLOR의 Q1W-블랙·Q1W-블루·Q1-블랙·Q1-블루.
       // 화이트 프레임은 그레이 메쉬 등판 + 밝은 회색 헤드레스트, 블랙 프레임은 블랙 메쉬 등판.
@@ -113,7 +113,7 @@ window.PRICE_DATE = '12.08';
       id: 'd2500g', cat: 'chair', sub: '듀얼백', collection: 'DUOBACK CLASSIC', code: 'D2500G-DAS',
       name: '듀오백 D2500G-DAS 사무용 컴퓨터 책상 의자',
       tags: ['듀얼백', '쿠션 헤드레스트', '내일출발'],
-      orig: 379800, price: 306000, best: 276000, img: 'shop1_eabe377f6a9531e4369a01e3bdb28d19.jpg', pno: 12768,
+      orig: 379800, price: 306000, best: 276000, img: 'shop1_eabe377f6a9531e4369a01e3bdb28d19.jpg', pno: 12767, categoryNo: 412,
       options: [
         // 공식 색상: 블랙 / 딥블루 (프레임·팔걸이·베이스·인조가죽 헤드레스트는 둘 다 블랙)
         { name: '블랙', sw: '#2a2a2a', c: { frame: '#2c2d2f', back: '#41424c', seat: '#41424b', head: '#33343a', base: '#2c2d2f', arm: '#3a3b3e', armpad: '#2a2b2d' } },
@@ -159,7 +159,7 @@ window.PRICE_DATE = '12.08';
       id: 'd043w', cat: 'chair', sub: '듀얼백', collection: 'DUOBACK STUDY', code: 'D-043W PLUS',
       name: '듀오백 D-043W PLUS 플러스 대학생 책상 독서실 의자',
       tags: ['듀얼백', '썰매형 베이스', '학생'],
-      orig: 179000, price: 145000, best: 135000, img: 'shop1_bff33bd556a666cb9020ea4c760a8c44.jpg', pno: 13239,
+      orig: 179000, price: 145000, best: 135000, img: 'shop1_bff33bd556a666cb9020ea4c760a8c44.jpg', pno: 13239, categoryNo: 487,
       // 공식 상세페이지 치수 (mm)
       dims: { W: 540, D: 538, H: 812, note: '공식 상세페이지 기준' },
       options: [
@@ -196,7 +196,7 @@ window.PRICE_DATE = '12.08';
       name: '듀오백 라이트오피스 1400x600 독서실 학생 공부 집중력 대학생 스터디카페 일자형 책상 DB114',
       tags: ['일자형', '학생', '1400×600'],
       // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다. 최대혜택가 = 2만원 쿠폰 적용가.
-      orig: 194000, price: 154000, best: 134000, img: '../big/shop1_32db00910a7ba7e65237ce120f113193.jpg', pno: 13014,
+      orig: 194000, price: 154000, best: 134000, img: '../big/shop1_32db00910a7ba7e65237ce120f113193.jpg', pno: 13014, categoryNo: 408,
       // 공식 상세페이지 치수 (mm)
       dims: { W: 1400, D: 600, H: 720, note: '공식 상세페이지 기준' },
       // 구매 옵션(상판/다리 색상): 화이트/화이트, 라이트우드/화이트.
@@ -232,7 +232,7 @@ window.PRICE_DATE = '12.08';
       id: 'ronco-single-slim', cat: 'desk', sub: '전동 모션데스크', collection: 'RONCO', code: '롱코 모션데스크',
       name: '롱코 싱글슬림 전동 모션데스크 1000 / 1200 / 1400',
       tags: ['전동 높이조절', '싱글모터', '액세서리 3종'],
-      orig: 150000, price: 90000, best: 87300, pno: 20232,
+      orig: 150000, price: 90000, best: 87300, pno: 20232, categoryNo: 419,
       img: '../big/20260804/7077aab25a004b088c2b2fa16a1d436a.jpg',
       referencePhoto: 'images/ronco-single-slim-reference.png',
       options: [
@@ -256,7 +256,7 @@ window.PRICE_DATE = '12.08';
       id: 'ls1', cat: 'desk', sub: '사이드테이블', collection: 'LIGHT OFFICE', code: 'LS1',
       name: '듀오백 라이트오피스 와이드 사이드테이블 LS1 높이조절 90도 각도조절',
       tags: ['사이드테이블', '각도조절', '내일출발'],
-      orig: 139000, price: 99000, best: 94000, img: '20260724/5535bae264eeb909d389f1a4045f3678.jpg', pno: 20218,
+      orig: 139000, price: 99000, best: 94000, img: '20260724/5535bae264eeb909d389f1a4045f3678.jpg', pno: 20218, categoryNo: 448,
       // 공식 상세페이지 치수 (mm)
       dims: { W: 700, D: 400, H: [670, 1070], note: '공식 규격표 기준 · 시뮬레이션은 작동 안내 범위 적용' },
       // 구매 옵션 색상: 화이트 한 가지. 3D는 GLB의 아이보리 화이트 재질을 그대로 쓴다.
@@ -304,7 +304,7 @@ window.PRICE_DATE = '12.08';
       name: '듀오백 라이트오피스 CF083B2D2 3단 2도어 거실 서재 수납장 책장 B',
       tags: ['수납책장', '2도어', '무료시공'],
       // medium 폴더에는 이 사진이 없어서 big 폴더 사진을 쓴다.
-      orig: 276000, price: 229000, best: null, img: '../big/20260401/698a5623cf08ed3099e51ac1c84100c2.jpg', pno: 13005,
+      orig: 276000, price: 229000, best: null, img: '../big/20260401/698a5623cf08ed3099e51ac1c84100c2.jpg', pno: 13005, categoryNo: 451,
       // 구매 옵션: 책장 색상 화이트 한 가지 × 도어 색상 화이트 / 라이트우드.
       // 화이트 도어는 앞·뒷면만 흰색, 옆 마구리는 원목.
       options: [
