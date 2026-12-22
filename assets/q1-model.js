@@ -136,6 +136,10 @@ window.createQ1Builder=function({THREE,V,box,cyl,rod,anchor,std,fab}){
  }
  function base(g,A,sh,m){const geo=baseMoulding();if(geo){const o=mesh(geo,m.base,'Q1 recentered moulded five-spoke base');o.rotation.y=Math.PI;g.add(o);}else{for(let i=0;i<5;i++){const a=i*2*Math.PI/5;g.add(rod(V(0,.163,0),V(Math.sin(a)*.302,.079,Math.cos(a)*.302),.018,m.base));}}
   for(let i=0;i<5;i++)g.add(caster(i*2*Math.PI/5,m,i));
+  const lowerHousing=cyl(.0213,.0213,.143,m.dark,48);
+  lowerHousing.position.y=.1055;lowerHousing.name='Q1 gas-lift housing below base';g.add(lowerHousing);
+  const lowerLip=cyl(.0239,.0239,.008,m.dark,48);
+  lowerLip.position.y=.1075;lowerLip.name='Q1 gas-lift lower lip';g.add(lowerLip);
   const sleeve=cyl(.023,.0245,.064,m.dark,48);sleeve.position.y=.205;sleeve.name='Q1 short gas-lift cover';g.add(sleeve);
   const collar=cyl(.025,.024,.005,m.dark,48);collar.position.y=.239;collar.name='Q1 gas-lift cover lip';g.add(collar);
   const top=sh-.093,gas=cyl(.014,.014,top-.242,m.piston,48);gas.position.y=(top+.242)/2;gas.name='Q1 exposed gas-lift piston';g.add(gas);
